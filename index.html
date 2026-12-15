@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spot Check Board</title>
+<meta name="description" content="See which machines are checked, what is broken and which parts are needed."><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#ffc416">
+<meta property="og:title" content="Spot Check Board"><meta property="og:description" content="Open, type your name, and see every machine.">
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Spot Checks">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1c1a);--ink:light-dark(#1e1c18,#f3f0e8);--mute:light-dark(#625e55,#b3aea2);--line:light-dark(#d9d5ca,#3d3a34);--soft:light-dark(#f4f1e9,#292723);--yel:#ffc416;--blk:#1e1c18;--red:light-dark(#c42b12,#ff8a70);--grn:light-dark(#1b6e3c,#7fd39d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
+p{margin:0}.w{max-width:1120px;margin:0 auto;padding-inline:max(16px,4vw)}
+button,input,select,textarea{font:inherit;color:inherit}input,select,textarea{font-size:16px;width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--mute);border-radius:6px;background:var(--bg)}
+button{min-height:44px;padding:8px 16px;border-radius:6px;border:1px solid var(--ink);background:transparent;font-weight:600;cursor:pointer}
+button.go{background:var(--ink);color:var(--bg)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #2b7de0;outline-offset:2px}
+label{font-weight:600;font-size:15px}.mute{color:var(--mute)}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--yel);color:var(--blk);padding-block:22px 26px}
+header h1{font-size:clamp(32px,6vw,48px)}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+.acts{display:flex;flex-wrap:wrap;gap:8px}header button{border-color:var(--blk)}header .go{background:var(--blk);color:#fff}
+#sum{font-size:17px;font-weight:500;margin-top:6px}
+#yard{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px 28px;margin-top:22px}
+.dep{grid-column:span 12}.dep h2{font-size:20px;display:flex;justify-content:space-between;border-bottom:2px solid var(--blk);padding-bottom:4px;margin-bottom:8px}
+.park{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px}
+.m{position:relative;border:0;padding:4px 2px 6px;min-height:84px;background:none;color:var(--blk);text-align:center;border-radius:8px}
+.m:hover{background:#0000000f}.m svg{display:block;width:100%;height:auto;max-height:74px}
+.m b{font-size:14px;font-weight:600;display:block;line-height:1.2}
+.m .bd{fill:none;stroke:var(--blk);stroke-width:2;stroke-dasharray:4 3}.m .wh{fill:var(--yel);stroke:var(--blk);stroke-width:2}.m text{font:700 19px "Barlow Condensed","Arial Narrow",sans-serif;fill:var(--blk);text-anchor:middle}
+.m.ok .bd{fill:var(--blk);stroke-dasharray:none}.m.ok .wh{fill:var(--blk);stroke:var(--yel);stroke-width:2.5}.m.ok text{fill:#fff}
+.m i{position:absolute;right:-2px;top:-7px;min-width:24px;height:24px;border-radius:12px;background:#b8250d;color:#fff;font:700 14px/24px Barlow,sans-serif;padding:0 6px}
+.key{font-size:14px;margin-top:14px}
+@media(min-width:760px){.dep.a{grid-column:span 12}.dep.b{grid-column:span 4}.dep.c{grid-column:span 8}}
+</style>
+<header><div class="w">
+ <div class="top"><div><h1 id="tt">Spot Check Board</h1><p id="sum">Loading the board…</p></div>
+ <div class="acts"><button class="go" id="bpaste">Paste a spot check</button><button id="bcopy">Copy list</button><button id="bround">New round</button><button id="bmenu">Menu</button></div></div>
+ <p id="stale" hidden></p><div id="yard"></div>
+ <p class="key" id="key" hidden>Solid black is checked this round, dashed is still to do. Red number is open defects. Tap a machine for its full story.</p>
+</div></header>
+<style>
+main{padding-block:28px 60px}
+#tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--ink)}
+#tabs button{flex:none;border:0;border-radius:6px 6px 0 0;padding:8px 14px}#tabs [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tools{display:flex;gap:8px;margin-block:14px}.tools input{flex:1}
+.grp{padding-block:18px 8px}.grp>h3{font-size:26px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}.grp>h3 button{font:600 15px Barlow,sans-serif;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;min-height:44px;margin-left:auto}
+.grp>p{font-size:15px}
+.d{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:4px 14px;align-items:center;padding-block:10px;border-top:1px solid var(--line)}
+.d p{font-weight:500}.d small{font-size:14px;color:var(--mute);display:block}.d select{font-weight:600;padding-inline:8px}
+.d.fixed p{color:var(--mute);text-decoration:line-through}.d.fixed select{color:var(--grn)}.d.open select{color:var(--red)}
+@media(max-width:520px){.d{grid-template-columns:minmax(0,1fr) 124px;gap:4px 10px}}
+#empty{padding:28px 0}
+dialog{width:min(640px,100vw);max-width:100vw;max-height:92dvh;border:0;border-radius:12px;padding:0;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#000a}
+.hd{position:sticky;top:0;z-index:1;background:var(--yel);color:var(--blk);display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 18px}.hd h2{font-size:28px}.hd button{border-color:var(--blk)}
+.bx{padding:16px 18px 24px;display:grid;gap:14px}.bx h3{font-size:22px;margin-top:6px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}.facts b{display:block;font:700 24px/1.1 "Barlow Condensed","Arial Narrow",sans-serif}.facts span{font-size:14px;color:var(--mute)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>input{flex:1 1 180px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tick{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;padding-block:8px;border-top:1px solid var(--line);font-weight:500;align-items:start;cursor:pointer}.tick input{width:22px;min-height:22px;margin:1px 0;accent-color:var(--ink)}
+.warn{background:var(--soft);padding:10px 12px;border-radius:6px;font-size:15px}ul{margin:0;padding-left:20px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;display:flex;gap:14px;align-items:center;width:max-content;max-width:92vw;font-weight:500;z-index:9}#toast button{border:0;color:inherit;text-decoration:underline;padding:0 4px}
+</style>
+<main class="w" id="main">
+ <div id="tabs" role="group" aria-label="Show defects"></div>
+ <div class="tools"><input id="q" type="search" placeholder="Search, e.g. PTO, sump, tyre, V08" aria-label="Search defects"><button id="bdef">Copy these</button></div>
+ <div id="list"></div>
+</main>
+<dialog id="dm"><div class="hd"><h2 id="mt"></h2><button data-x>Close</button></div><div class="bx">
+ <div id="mi"></div>
+ <form id="fa"><label for="nd">Add a defect</label><div class="row"><input id="nd" autocomplete="off" placeholder="What is wrong?"><button class="go">Add</button></div></form>
+ <div id="mh"></div></div></dialog>
+<dialog id="dp"><div class="hd"><h2>Paste a spot check</h2><button data-x>Close</button></div><div class="bx">
+ <div><label for="raw">Copy the report from the WhatsApp group and paste it here</label><textarea id="raw" rows="6" placeholder="*ADT Spot check report* …"></textarea></div>
+ <form id="fp" hidden class="bx" style="padding:0"><div class="two"><div><label for="pm">Machine</label><select id="pm"></select></div><div><label for="pd">Date</label><input id="pd" type="date" required></div><div><label for="ph">Hours</label><input id="ph" inputmode="numeric"></div><div><label for="pb">Inspected by</label><input id="pb"></div></div>
+ <div id="pv"></div><button class="go" id="ps">Save to the board</button></form></div></dialog>
+<dialog id="dr"><div class="hd"><h2>Start a new round</h2><button data-x>Close</button></div><form class="bx" id="fr"><p>Every machine goes back to “still to do” until it has a check on or after this date. Reports and open defects stay on the board.</p><div><label for="rd">Round starts</label><input id="rd" type="date" required></div><button class="go">Start round</button></form></dialog>
+<style>#stale{background:var(--blk);color:#fff;padding:8px 12px;border-radius:6px;margin-top:12px;font-weight:500}
+#gate{padding-block:28px 60px;display:grid;gap:34px;max-width:560px}#gate form{display:grid;gap:12px}#gate h2{font-size:28px}
+.pp{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;border-top:1px solid var(--line);padding-block:8px}.pp select{width:auto}
+.code{font:700 26px/1.2 "Barlow Condensed","Arial Narrow",sans-serif}.by{font-size:14px;padding-bottom:30px}</style>
+<section id="gate" class="w" hidden style="margin-inline:auto">
+ <form id="gj"><h2 id="gh">Join a board</h2><div id="gcw"><label for="gc">Team code</label><input id="gc" autocomplete="off" autocapitalize="characters" placeholder="XXXXX-XXXXX" required></div><div><label for="gn">Your name</label><input id="gn" autocomplete="name" maxlength="60" required></div><button class="go">Open the board</button></form>
+ <details id="gnew"><summary style="font-weight:600;min-height:44px;cursor:pointer">Start a new board for your own site</summary><form id="gm" style="margin-top:10px"><div><label for="mt1">Site or team name</label><input id="mt1" maxlength="60" required></div><div><label for="mn">Your name</label><input id="mn" autocomplete="name" maxlength="60" required></div><button class="go">Create my board</button></form></details>
+</section>
+<p class="w by mute">Built by Zane Pienaar</p>
+<dialog id="dmenu"><div class="hd"><h2>Menu</h2><button data-x>Close</button></div><div class="bx">
+ <p id="whoami"></p>
+ <div id="inst"><h3>Put it on your phone</h3><p id="insth" style="margin-block:6px">iPhone: open this page in Safari, tap Share, then Add to Home Screen. Android: open the browser menu, then Add to Home screen. If the icon asks for a team code, type the code from your invite.</p><button id="binst" hidden>Install the app</button></div>
+ <div id="adm"><h3>Invite people</h3><p class="mute">Send one of these on WhatsApp. They open it, type their name and they are in.</p>
+ <div class="row" style="margin-block:8px"><button class="go" id="cl">Copy look-only invite</button><button id="ce">Copy invite that can edit</button></div><p id="cds" class="mute"></p>
+ <h3 style="margin-top:18px">People</h3><div id="pl"></div>
+ <button id="cn" style="margin-top:10px">Make new invite codes</button><p class="mute" style="font-size:14px;margin-top:4px">Old invites stop working. People already in stay in.</p>
+ <form id="fnm" style="margin-top:14px"><label for="tn">Board name</label><div class="row"><input id="tn" maxlength="60" required><button>Rename</button></div></form></div>
+ <div id="edm"><h3>Machines</h3><div id="ml"></div><form id="fm" class="bx" style="padding:12px 0 0"><p style="font-weight:700" id="fmt">Add a machine</p><div class="two"><div><label for="xn">Name</label><input id="xn" placeholder="Volvo 01" maxlength="30" required></div><div><label for="xd">Department</label><input id="xd" list="dl" placeholder="Bench prep" maxlength="30" required><datalist id="dl"></datalist></div></div><div><label for="xk">Type</label><select id="xk"><option value="adt">Dump truck</option><option value="ex">Excavator</option></select></div><button class="go" id="xs">Add machine</button></form></div>
+ <div><h3>Backup</h3><div class="row" style="margin-top:8px"><button id="bsave">Save a backup</button><button id="bload">Load a backup</button><input type="file" id="bf" accept=".json,application/json" hidden></div></div>
+ <button id="bout">Leave this board on this phone</button></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="config.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ST={open:'Open',parts:'Parts needed',monitor:'Monitor',fixed:'Fixed'};
+const S={machines:[],checks:[],defects:[],round:null};let tab='todo',cur=null,parsed=null,ready=0,tt;
+const pad=n=>String(n).padStart(2,'0'),today=()=>{const d=new Date;return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const dm=d=>d?String(d).split('-').reverse().join('/'):'';
+const ms=()=>[...S.machines].sort((a,b)=>a.order-b.order);
+const cks=id=>S.checks.filter(c=>c.machine===id).sort((a,b)=>a.date<b.date?1:-1);
+const dfs=id=>S.defects.filter(d=>d.machine===id).sort((a,b)=>(a.status==='fixed')-(b.status==='fixed')||(a.n||0)-(b.n||0));
+const live=d=>d.status!=='fixed';
+const start=()=>S.round?.start||'0000';
+const done=m=>(cks(m.id)[0]?.date||'')>=start()||(m.ticked||'')>=start();
+function toast(t,undo){clearTimeout(tt);const e=$('#toast');e.textContent=t;if(undo){const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{e.hidden=true;undo()};e.append(b)}
+ const o=document.querySelector('dialog[open]');(o||document.body).append(e);e.hidden=false;tt=setTimeout(()=>e.hidden=true,6000)}
+const C=window.SPOT||{},LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('sc.'+k));v===null?localStorage.removeItem('sc.'+k):localStorage.setItem('sc.'+k,JSON.stringify(v))}catch{return null}};
+let key=LS('key'),rev=0,role='look',team='',me='',busy=0,edit=null;
+const MSG={LOOK_ONLY:'You can look at this board but not change it.',BAD_CODE:'That code does not work. Check it, or ask for a new invite.',BAD_NAME:'Type a name first.',FULL:'The board is full.',BUSY:'Too many new boards today. Try again tomorrow.',NOT_IN:'You are no longer on this board. Ask for a new invite.'};
+async function rpc(f,a){const c=new AbortController,t=setTimeout(()=>c.abort(),15000);try{const r=await fetch(C.url.replace(/\/$/,'')+'/rest/v1/rpc/'+f,{method:'POST',signal:c.signal,headers:{apikey:C.key,'Content-Type':'application/json'},body:JSON.stringify(a)}),j=await r.json().catch(()=>({}));if(!r.ok){const e=Error(j.message||'HTTP '+r.status);e.known=MSG[j.message];e.out=j.message==='NOT_IN';throw e}return j}finally{clearTimeout(t)}}
+let ops=null;const put=o=>{ops.push(o)},uid=()=>'x'+[...crypto.getRandomValues(new Uint8Array(9))].map(x=>x.toString(36).padStart(2,'0')).join('');
+const db={doc:p=>{const[kind,id]=p.split('/');return{set:async data=>put({op:'set',kind,id,data}),update:async data=>put({op:'patch',kind,id,data}),delete:async()=>put({op:'delete',kind,id})}},collection:kind=>({add:async data=>put({op:'set',kind,id:uid(),data})})};
+async function save(f){ops=[];busy++;try{await f();const o=ops;await rpc('sc_save',{k:key,ops:o});await pull();return true}catch(e){if(e.out)leave(MSG.NOT_IN);else toast(e.known||'That did not save. Check your signal and try again.');return false}finally{busy--}}
+function take(b,at){rev=b.rev;role=b.role;team=b.team;me=b.me;S.machines=[];S.checks=[];S.defects=[];S.round=null;for(const d of b.docs){if(d.kind==='meta'){if(d.id==='round')S.round=d.data}else S[d.kind].push({...d.data,id:d.id})}ready=1;shell();draw()}
+async function pull(){const k=key,b=await rpc('sc_board',{k,have:rev});if(k!==key)return;const n=Date.now();if(!b.same){LS('board',b);take(b)}LS('at',n);$('#stale').hidden=true}
+function stale(){const t=LS('at');$('#stale').hidden=false;$('#stale').textContent=ready?'No signal. This is the board from '+new Date(t).toLocaleString('en-ZA',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'.':'No signal. It will load when you are back online.'}
+async function tick(){if(!key||busy||document.hidden)return;try{await pull()}catch(e){e.out?leave(MSG.NOT_IN):stale()}}
+function shell(){const inn=!!key;document.title=inn&&team?team:'Spot Check Board';$('#tt').textContent=inn&&team?team:'Spot Check Board';$('#gate').hidden=inn;$('#main').hidden=$('#yard').hidden=$('.acts').hidden=!inn;if(!inn){$('#sum').textContent='See what is checked, what is broken and which parts are needed.';$('#key').hidden=true}
+ for(const q of['#bpaste','#bround','#fa','#edm'])$(q).hidden=role==='look';$('#adm').hidden=role!=='admin';$('#bload').hidden=role!=='admin'}
+function leave(m){key=null;rev=0;ready=0;for(const k of['key','board','at'])LS(k,null);S.machines=[];S.checks=[];S.defects=[];document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('#yard').innerHTML='';$('#stale').hidden=true;shell();if(m)toast(m)}
+const TR='<path class="bd" d="M44 8h58l8 6-9 24H52L42 22z"/><path class="bd" d="M6 40V24l7-12h23v28z"/><path class="bd" d="M36 34h62v7H36z"/><circle class="wh" cx="22" cy="46" r="9"/><circle class="wh" cx="66" cy="46" r="9"/><circle class="wh" cx="88" cy="46" r="9"/>';
+const EX='<path class="bd" d="M60 18h36l8 6v14H54V26z"/><path class="bd" d="M58 28 34 4l-7 3-15 27 5 3 14-20 24 20z"/><path class="bd" d="M4 33l14 2 1 12H7z"/><rect class="wh" x="48" y="42" width="60" height="13" rx="6.5"/>';
+const pic=m=>`<svg viewBox="0 0 114 58" aria-hidden="true">${m.kind==='ex'?EX:TR}<text x="${m.kind==='ex'?79:76}" y="${m.kind==='ex'?36:29}">${esc(m.no)}</text></svg>`;
+function yard(){const M=ms();if(!M.length){$('#yard').innerHTML='';$('#key').hidden=true;$('#sum').textContent=role==='look'?'No machines on this board yet.':'No machines yet. Open Menu and add your first one.';return}const deps=[...new Set(M.map(m=>m.dept))],n=M.filter(done).length;
+ const op=S.defects.filter(live).length,fx=S.defects.length-op;
+ $('#sum').textContent=`${n} of ${M.length} machines checked since ${dm(start())}. ${op} defects open, ${fx} fixed.`;$('#key').hidden=false;
+ const sz=x=>x.length>5?'a':x.length>3?'c':'b';
+ $('#yard').innerHTML=deps.map(d=>{const x=M.filter(m=>m.dept===d);return`<section class="dep ${sz(x)}"><h2><span>${esc(d)}</span><span>${x.filter(done).length}/${x.length}</span></h2><div class="park">${x.map(m=>{const o=dfs(m.id).filter(live).length;return`<button class="m ${done(m)?'ok':''}" data-m="${esc(m.id)}" aria-label="${esc(m.name)}, ${done(m)?'checked':'still to do'}, ${o} open defects">${pic(m)}<b>${esc(m.name)}</b>${o?`<i>${o}</i>`:''}</button>`}).join('')}</div></section>`}).join('')}
+const sub=d=>[d.status==='fixed'&&d.fixedOn?'Fixed '+dm(d.fixedOn):'Found '+dm(d.found),d.source==='shift'?'from shift report':'',d.note,d.who?'Last changed by '+d.who:''].filter(Boolean).map(esc).join('. ');
+const row=d=>role==='look'?`<div class="d ${esc(d.status)}"><div><p>${esc(d.text)}</p><small>${sub(d)}</small></div><b>${ST[d.status]||''}</b></div>`:`<div class="d ${esc(d.status)}"><div><p>${esc(d.text)}</p><small>${sub(d)}</small></div><select data-d="${esc(d.id)}" id="s-${esc(d.id)}" aria-label="Status of ${esc(d.text)}">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${k===d.status?'selected':''}>${v}</option>`).join('')}</select></div>`;
+function view(){const q=$('#q').value.trim().toLowerCase(),M=ms();
+ const hit=(m,d)=>!q||(m.id+' '+m.name+' '+d.text+' '+(d.note||'')).toLowerCase().includes(q);
+ if(tab==='todo')return M.filter(m=>!done(m)&&(!q||(m.id+' '+m.name+' '+m.dept).toLowerCase().includes(q))).map(m=>({m,d:[]}));
+ return M.map(m=>({m,d:dfs(m.id).filter(d=>(tab==='live'?live(d):d.status===tab)&&hit(m,d))})).filter(x=>x.d.length)}
+function list(){const c=k=>S.defects.filter(d=>d.status===k).length;
+ const T=[['todo','Still to check',ms().filter(m=>!done(m)).length],['live','All open',S.defects.filter(live).length],['parts','Parts needed',c('parts')],['monitor','Monitor',c('monitor')],['fixed','Fixed',c('fixed')]];
+ $('#tabs').innerHTML=T.map(t=>`<button data-t="${t[0]}" aria-pressed="${t[0]===tab}">${t[1]} ${t[2]}</button>`).join('');
+ const v=view();$('#list').innerHTML=v.map(({m,d})=>{const k=cks(m.id)[0];return`<section class="grp"><h3>${esc(m.name)} <span class="mute" style="font-size:18px">${esc(m.dept)}</span><button data-m="${esc(m.id)}">Open machine</button></h3>${tab==='todo'?`<p class="mute">${k?`Last check on record ${dm(k.date)} at ${esc(k.hours)} hr, by ${esc(k.by)}`:'No earlier spot check found'}</p>`:''}${d.map(row).join('')}</section>`}).join('')||`<p id="empty" class="mute">${!ready?'Loading…':$('#q').value?'Nothing matches that search.':tab==='todo'?ms().length?'Every machine is checked this round.':'No machines yet.':'Nothing here.'}</p>`}
+function mach(){const m=S.machines.find(x=>x.id===cur);if(!m)return;const C=cks(m.id),k=C[0],D=dfs(m.id),now=k&&k.date>=start();$('#mt').textContent=m.name;
+ $('#mi').innerHTML=`<div class="bx" style="padding:0"><div class="facts"><div><b>${done(m)?'Checked':'Still to do'}</b><span>this round</span></div><div><b>${k?dm(k.date):'None'}</b><span>last report</span></div><div><b>${k?esc(k.hours)+' hr':'–'}</b><span>hours then</span></div><div><b>${k?esc(k.by):'–'}</b><span>inspected by</span></div></div>
+ ${m.ticked>=start()&&!now?`<p class="warn">Ticked on the list of ${dm(m.ticked)}, but the report itself is not on the board yet. Paste it in when you have it.</p>`:''}
+ ${k?.query?`<p class="warn">${esc(k.query)}</p>`:''}
+ ${k?.flags?.length?`<p class="warn">Not a clean tick on the checklist: ${k.flags.map(esc).join(', ')}</p>`:''}
+ <div><h3>Defects</h3>${D.map(row).join('')||'<p class="mute">None on the board.</p>'}</div></div>`;
+ $('#mh').innerHTML=`${now||role==='look'?'':`<div class="row" style="margin-bottom:14px"><button data-tick>${done(m)?'Take the tick off':'Tick as checked without a report'}</button></div>`}<h3>Reports</h3>${C.map(c=>`<p style="margin-top:8px"><b>${dm(c.date)}</b>, ${esc(c.hours)} hr, ${esc(c.by)}</p>${c.old?.length?`<ul class="mute">${c.old.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${c.comments?`<p class="mute">${esc(c.comments)}</p>`:''}`).join('')||'<p class="mute">No spot check report found for this machine.</p>'}`}
+function draw(){yard();if(!document.activeElement?.matches?.('#list select'))list();if($('#dm').open&&!document.activeElement?.matches?.('#mi select'))mach()}
+// ---- WhatsApp template reader
+function parse(t){t=t.replace(/[\u200e\u200f\r]/g,'').replace(/<This message was edited>/g,'');const L=t.split('\n').map(x=>x.replace(/\*/g,'').trim());
+ const f=re=>{for(const l of L){const a=l.match(re);if(a)return a[1].trim()}return''};
+ const ml=f(/^(?:Plant(?: no)?|Exc(?:avator)?|Machine)\b[\s:.\-]*(.+)$/i)||f(/^((?:volvo|v|ex\w*)\s*0*\d+.*)$/i);const n=(ml.match(/\d+/)||[''])[0].replace(/^0+/,''),sy=/sy/i.test(ml),ex=/ex|sany|hitachi/i.test(ml);
+ const m=S.machines.find(x=>x.no.replace(/\D/g,'').replace(/^0+/,'')===n&&(x.kind==='ex')===ex&&/sy|sany/i.test(x.name)===sy);
+ let date='';for(const l of L){if(/^\[/.test(l))continue;const a=l.match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](20\d\d)/);if(a){date=`${a[3]}-${pad(a[2])}-${pad(a[1])}`;break}}
+ const hours=(f(/^(?:Hours|SMR|Hrs)\b\D*([\d ]+)/i)).replace(/ /g,'');let by=f(/^Inspected by\b[\s:\-]*(.+)$/i);if(!by){const i=L.findIndex(l=>/^Inspection$/i.test(l));if(i>=0)by=L[i+1]||''}
+ const di=L.findIndex(l=>/^Defects\b/i.test(l));let ci=L.findIndex((l,i)=>i>di&&/^Comments\b/i.test(l));
+ const end=L.findIndex((l,i)=>i>di&&(/^(Comments\b|Machine in good|Thanks)/i.test(l)||/^(\p{Extended_Pictographic}\s*){5,}$/u.test(l)));
+ const clean=l=>l.replace(/^[\s➡️▶️•\-–]+/u,'').replace(/^\d+[.)]\s*/,'').replace(/[‼️❗]+/gu,'').trim();
+ const defects=di<0?[]:L.slice(di+1,end<0?undefined:end).filter(l=>!/^[_\s⬇️]*$/u.test(l)).map(clean).filter(Boolean).map(l=>({text:l.replace(/[✅☑️]/gu,'').replace(/[\s,]+$/,''),status:/✅/.test(l)?'fixed':'open'}));
+ const flags=(di<0?L:L.slice(0,di)).filter(l=>/[❌🔍]/u.test(l)).map(l=>l.replace(/[❌🔍]/gu,'').trim()+(/❌/.test(l)?' (not OK)':' (look closer)'));
+ const comments=ci<0?'':L.slice(ci+1).filter(l=>l&&!/^_+$/.test(l)&&!/^(\p{Extended_Pictographic}\s*){5,}$/u.test(l)&&!/^Thanks/i.test(l)).join(' ');
+ return{m,date,hours,by,defects,flags,comments}}
+const SW=new Set('to be the a on is and for of in at was with replace replaced resealed reseal sort check leak oil lite'.split(' '));
+const words=s=>new Set(s.toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w&&!SW.has(w)));
+const same=(a,b)=>{const x=words(a),y=words(b);let n=0;x.forEach(w=>y.has(w)&&n++);return n>0&&n/Math.max(1,Math.min(x.size,y.size))>=.6};
+function preview(){const p=parsed=parse($('#raw').value);const has=$('#raw').value.trim().length>20;$('#fp').hidden=!has;if(!has)return;
+ $('#pm').innerHTML='<option value="">Choose…</option>'+ms().map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');$('#pm').value=p.m?.id||'';$('#pd').value=p.date||today();$('#ph').value=p.hours;$('#pb').value=p.by;pv()}
+function pv(){const id=$('#pm').value,old=dfs(id).filter(live),used=new Set;
+ parsed.defects.forEach(d=>{const o=old.find(x=>!used.has(x.id)&&same(x.text,d.text)),z=d.status==='fixed'&&!o&&dfs(id).find(x=>!live(x)&&x.found===$('#pd').value&&same(x.text,d.text));d.dup=o?o.id:z?z.id:'';d.close=d.status==='fixed'&&o?o.id:'';if(o)used.add(o.id)});
+ const rest=old.filter(o=>!used.has(o.id));
+ $('#pv').innerHTML=`<h3>Defects in this report</h3>${parsed.defects.map((d,i)=>`<label class="tick"><input type="checkbox" data-n="${i}" id="n${i}" ${d.dup?'':'checked'}><span>${esc(d.text)}<small class="mute" style="display:block">${d.close?'Marks the open one on the board as fixed':d.dup?'Already on the board, will not be added twice':d.status==='fixed'?'Goes in as fixed':'Goes in as open'}</small></span></label>`).join('')||'<p class="mute">None found in the text.</p>'}${rest.length?`<h3 style="margin-top:18px">Open before, not in this report</h3><p class="mute">Tick the ones that are fixed now.</p>${rest.map(d=>`<label class="tick"><input type="checkbox" data-f="${esc(d.id)}" id="f-${esc(d.id)}"><span>${esc(d.text)}</span></label>`).join('')}`:''}`}
+$('#raw').oninput=preview;$('#pm').onchange=$('#pd').onchange=pv;
+$('#fp').onsubmit=async e=>{e.preventDefault();const id=$('#pm').value;if(!id)return toast('Choose the machine first.');const date=$('#pd').value,b=$('#ps');b.disabled=true;
+ const add=[...document.querySelectorAll('[data-n]:checked')].map(x=>parsed.defects[x.dataset.n]),fix=[...document.querySelectorAll('[data-f]:checked')].map(x=>x.dataset.f).concat(parsed.defects.map(d=>d.close).filter(Boolean));
+ const ok=await save(async()=>{const c=db.doc('checks/'+id+'-'+date);await c.set({machine:id,date,hours:$('#ph').value.trim(),by:$('#pb').value.trim(),flags:parsed.flags,comments:parsed.comments});
+  let n=S.defects.filter(d=>d.machine===id).length;for(const d of add){await db.collection('defects').add({machine:id,text:d.text,status:d.status,found:date,fixedOn:d.status==='fixed'?date:'',note:'',source:'check',n:++n});document.querySelectorAll('[data-n]:checked').forEach(x=>{if(parsed.defects[x.dataset.n]===d)x.checked=false})}
+  for(const f of fix)await db.doc('defects/'+f).update({status:'fixed',fixedOn:date})});
+ b.disabled=false;if(ok){$('#raw').value='';$('#fp').hidden=true;$('#dp').close();draw();toast('Spot check saved.')}};
+// ---- actions
+const txt=async t=>{try{await navigator.clipboard.writeText(t);toast('Copied. Paste it in WhatsApp.')}catch{toast('Copy was blocked. Try again.')}};
+$('#bcopy').onclick=()=>{const M=ms(),b='🪩'.repeat(9);txt(b+'\n*Spotcheck list*\n'+dm(today())+'\n'+[...new Set(M.map(m=>m.dept))].map(d=>`\n*${d}*\n`+M.filter(m=>m.dept===d).map(m=>m.name+(done(m)?' ✅':'')).join('\n')).join('\n')+'\n\n'+b)};
+$('#bdef').onclick=()=>{const v=view();if(!v.length)return toast('Nothing to copy.');const h={todo:'Still to check',live:'Open defects',parts:'Parts needed',monitor:'To monitor',fixed:'Fixed'}[tab];txt(`*${h}* 🧰\n${dm(today())}\n\n`+v.map(({m,d})=>tab==='todo'?m.name:`*${m.name}*\n`+d.map(x=>'➡️ '+x.text+(x.status==='fixed'?' ✅':x.status==='open'||x.status===tab?'':` (${ST[x.status].toLowerCase()})`)).join('\n')).join(tab==='todo'?'\n':'\n\n'))};
+$('#bpaste').onclick=()=>{$('#dp').showModal()};$('#bround').onclick=()=>{$('#rd').value=today();$('#dr').showModal()};
+$('#fr').onsubmit=async e=>{e.preventDefault();const was=S.round;if(await save(()=>db.doc('meta/round').set({start:$('#rd').value}))){$('#dr').close();toast('New round started.',()=>was&&save(()=>db.doc('meta/round').set({start:was.start})))}};
+$('#fa').onsubmit=async e=>{e.preventDefault();const t=$('#nd').value.trim();if(!t)return;const n=S.defects.filter(d=>d.machine===cur).length+1;if(await save(()=>db.collection('defects').add({machine:cur,text:t,status:'open',found:today(),fixedOn:'',note:'',source:'manual',n})))$('#nd').value=''};
+$('#q').oninput=list;
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if('x' in b.dataset)b.closest('dialog').close();
+ else if(b.dataset.m){cur=b.dataset.m;mach();$('#dm').showModal();$('#dm').scrollTop=0}else if(b.dataset.t){tab=b.dataset.t;list()}
+ else if('tick' in b.dataset){const m=S.machines.find(x=>x.id===cur),v=done(m)?'':today();await save(()=>db.doc('machines/'+cur).update({ticked:v}))}});
+document.addEventListener('change',async e=>{const id=e.target.dataset.d;if(!id)return;const d=S.defects.find(x=>x.id===id),v=e.target.value,was={status:d.status,fixedOn:d.fixedOn||''};e.target.blur();
+ const ok=await save(()=>db.doc('defects/'+id).update({status:v,fixedOn:v==='fixed'?today():''}));draw();if(ok)toast('Marked '+ST[v].toLowerCase()+'.',()=>save(()=>db.doc('defects/'+id).update(was)))});
+// ---- join, menu, machines
+const busyBtn=async(f,fn)=>{const b=f.querySelector('button.go')||f;b.disabled=true;try{await fn()}catch(e){toast(e.known||'Could not connect. Check your signal and try again.')}b.disabled=false};
+const enter=async k=>{key=k;rev=0;LS('key',k);await pull()};
+const linkCode=()=>(location.hash.match(/^#join=([A-Za-z0-9-]+)/)||[])[1]||'';
+function gate(){const c=linkCode();$('#gcw').hidden=!!c;$('#gc').value=c;$('#gh').textContent=c?'Type your name to open the board':'Join a board';$('#gnew').hidden=!!c}
+$('#gj').onsubmit=e=>{e.preventDefault();busyBtn(e.target,async()=>{try{const r=await rpc('sc_join',{code:$('#gc').value,my_name:$('#gn').value});await enter(r.key)}catch(x){if(x.message==='BAD_CODE')$('#gcw').hidden=false;throw x}})};
+$('#gm').onsubmit=e=>{e.preventDefault();busyBtn(e.target,async()=>{const r=await rpc('sc_create',{team_name:$('#mt1').value,my_name:$('#mn').value});await enter(r.key);toast('Your board is ready. Open Menu to add machines.')})};
+const RN={admin:'Admin',edit:'Can edit',look:'Look only'};let ppl=null;
+function people(p){ppl=p;$('#cds').textContent=`Codes if a link will not open: look only ${p.look}, can edit ${p.edit}`;$('#pl').innerHTML=p.people.map(x=>`<div class="pp"><span><b>${esc(x.name)}</b>${x.id===p.me?' (you)':''}</span>${x.id===p.me?`<span>${RN[x.role]}</span><span></span>`:`<select data-r="${esc(x.id)}" id="r-${esc(x.id)}" aria-label="What ${esc(x.name)} may do">${Object.entries(RN).map(([k,v])=>`<option value="${k}" ${k===x.role?'selected':''}>${v}</option>`).join('')}</select><button data-rm="${esc(x.id)}">Remove</button>`}</div>`).join('')}
+function machines(){$('#ml').innerHTML=ms().map(m=>`<div class="pp"><span><b>${esc(m.name)}</b> <span class="mute">${esc(m.dept)}</span></span><button data-em="${esc(m.id)}">Edit</button><button data-dm="${esc(m.id)}">Delete</button></div>`).join('');$('#dl').innerHTML=[...new Set(ms().map(m=>m.dept))].map(d=>`<option value="${esc(d)}">`).join('')}
+const form0=()=>{edit=null;$('#fm').reset();$('#fmt').textContent='Add a machine';$('#xs').textContent='Add machine'};
+const manage=async a=>{try{people(await rpc('sc_manage',{k:key,...a}));return true}catch(e){toast(e.known||'That did not save. Check your signal.');if(ppl)people(ppl);return false}};
+$('#bmenu').onclick=async()=>{$('#whoami').textContent=`You are in as ${me}, ${RN[role].toLowerCase()}.`;$('#tn').value=team;machines();form0();$('#dmenu').showModal();$('#dmenu').scrollTop=0;if(role==='admin')try{people(await rpc('sc_people',{k:key}))}catch{$('#cds').textContent='No signal, invites cannot load now.'}};
+const invite=w=>ppl?txt(`Spot check board: ${team}\nOpen the link and type your name.\n${location.origin+location.pathname}#join=${ppl[w]}`):toast('Still loading, try again.');
+$('#cl').onclick=()=>invite('look');$('#ce').onclick=()=>invite('edit');
+$('#cn').onclick=async()=>{if(await manage({act:'codes'}))toast('New codes are ready. Old invites no longer work.')};
+$('#fnm').onsubmit=async e=>{e.preventDefault();if(await manage({act:'rename',val:$('#tn').value})){await tick();toast('Renamed.')}};
+$('#fm').onsubmit=async e=>{e.preventDefault();const name=$('#xn').value.trim(),dept=$('#xd').value.trim(),kind=$('#xk').value,no=(name.match(/\d+/)||[name.slice(0,4)])[0].slice(0,4),M=ms();if(M.some(m=>m.id!==edit&&m.name.toLowerCase()===name.toLowerCase()))return toast(name+' is already on the board.');
+ const same=M.find(m=>m.dept.toLowerCase()===dept.toLowerCase()),d=same?same.dept:dept;const ok=await save(()=>edit?db.doc('machines/'+edit).update({name,dept:d,kind,no}):db.collection('machines').add({name,dept:d,kind,no,order:Math.max(0,...M.map(m=>m.order||0))+1,ticked:''}));if(ok){const was=edit;form0();$('#xd').value=d;machines();toast(was?'Saved.':name+' added.')}};
+const sure=(b,f)=>{if(b.dataset.sure)return f();b.dataset.sure=1;const t=b.textContent;b.textContent='Tap again';setTimeout(()=>{delete b.dataset.sure;if(b.isConnected)b.textContent=t},3500)};
+$('#dmenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.rm)sure(b,()=>manage({act:'remove',target:b.dataset.rm}));
+ else if(b.dataset.em){const m=S.machines.find(x=>x.id===b.dataset.em);edit=m.id;$('#xn').value=m.name;$('#xd').value=m.dept;$('#xk').value=m.kind;$('#fmt').textContent='Change '+m.name;$('#xs').textContent='Save changes';$('#xn').focus()}
+ else if(b.dataset.dm)sure(b,async()=>{if(await save(()=>db.doc('machines/'+b.dataset.dm).delete())){machines();toast('Deleted with its checks and defects.')}})});
+$('#dmenu').addEventListener('change',e=>{if(e.target.dataset.r)manage({act:'role',target:e.target.dataset.r,val:e.target.value})});
+$('#bout').onclick=e=>sure(e.target,()=>{history.replaceState(null,'',location.pathname);gate();leave()});
+$('#bsave').onclick=()=>{const docs=[];for(const k of['machines','checks','defects'])for(const{id,...data}of S[k])docs.push({kind:k,id,data});if(S.round)docs.push({kind:'meta',id:'round',data:S.round});const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({spotcheck:1,docs})],{type:'application/json'}));a.download='spot-check-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)};
+$('#bload').onclick=()=>$('#bf').click();$('#bf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let j;try{j=JSON.parse(await f.text())}catch{}if(!j?.spotcheck||!Array.isArray(j.docs))return toast('That is not a spot check backup.');if(await save(async()=>j.docs.forEach(d=>put({op:'set',kind:d.kind,id:d.id,data:d.data})))){$('#dmenu').close();toast('Backup loaded.')}};
+let ask;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('#binst').hidden=false;$('#insth').hidden=true});$('#binst').onclick=()=>ask?.prompt();if(matchMedia('(display-mode:standalone)').matches||navigator.standalone)$('#inst').hidden=true;
+if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+gate();addEventListener('hashchange',gate);const old=LS('board');if(key&&old)take(old);else{shell();if(key)$('#sum').textContent='Loading the board…'}if(!C.url)$('#sum').textContent='This app is not connected to a database yet.';
+tick();setInterval(tick,20000);document.addEventListener('visibilitychange',tick);addEventListener('online',tick);
+}
+</script></body></html>
