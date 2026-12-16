@@ -1,4 +1,4 @@
-const N='spot-1',F=['./','config.js','app.webmanifest','icon-192.png'];
+const N='spot-2',F=['./','config.js','app.webmanifest','icon-192.png','jspdf.min.js','jspdf-table.min.js'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(N).then(c=>c.addAll(F)))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==N).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;

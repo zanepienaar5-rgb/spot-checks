@@ -47,7 +47,7 @@ header h1{font-size:clamp(32px,6vw,48px)}
 main{padding-block:28px 60px}
 #tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--ink)}
 #tabs button{flex:none;border:0;border-radius:6px 6px 0 0;padding:8px 14px}#tabs [aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.tools{display:flex;gap:8px;margin-block:14px}.tools input{flex:1}
+.tools{display:flex;gap:8px;margin-block:14px}.tools{flex-wrap:wrap}.tools input{flex:1 1 260px}
 .grp{padding-block:18px 8px}.grp>h3{font-size:26px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}.grp>h3 button{font:600 15px Barlow,sans-serif;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;min-height:44px;margin-left:auto}
 .grp>p{font-size:15px}
 .d{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:4px 14px;align-items:center;padding-block:10px;border-top:1px solid var(--line)}
@@ -68,11 +68,12 @@ dialog::backdrop{background:#000a}
 </style>
 <main class="w" id="main">
  <div id="tabs" role="group" aria-label="Show defects"></div>
- <div class="tools"><input id="q" type="search" placeholder="Search, e.g. PTO, sump, tyre, V08" aria-label="Search defects"><button id="bdef">Copy these</button></div>
+ <div class="tools"><input id="q" type="search" placeholder="Search, e.g. PTO, sump, tyre, V08" aria-label="Search defects"><button id="bpdf" class="go">Share PDF</button><button id="bdef">Copy these</button></div>
  <div id="list"></div>
 </main>
 <dialog id="dm"><div class="hd"><h2 id="mt"></h2><button data-x>Close</button></div><div class="bx">
  <div id="mi"></div>
+ <button id="mpdf">Share this machine as a PDF</button>
  <form id="fa"><label for="nd">Add a defect</label><div class="row"><input id="nd" autocomplete="off" placeholder="What is wrong?"><button class="go">Add</button></div></form>
  <div id="mh"></div></div></dialog>
 <dialog id="dp"><div class="hd"><h2>Paste a spot check</h2><button data-x>Close</button></div><div class="bx">
@@ -101,6 +102,7 @@ dialog::backdrop{background:#000a}
  <div><h3>Backup</h3><div class="row" style="margin-top:8px"><button id="bsave">Save a backup</button><button id="bload">Load a backup</button><input type="file" id="bf" accept=".json,application/json" hidden></div></div>
  <button id="bout">Leave this board on this phone</button></div></dialog>
 <div id="toast" role="status" hidden></div>
+<script src="jspdf.min.js" defer></script><script src="jspdf-table.min.js" defer></script>
 <script src="config.js"></script>
 <script>
 {
@@ -192,6 +194,26 @@ $('#fp').onsubmit=async e=>{e.preventDefault();const id=$('#pm').value;if(!id)re
 const txt=async t=>{try{await navigator.clipboard.writeText(t);toast('Copied. Paste it in WhatsApp.')}catch{toast('Copy was blocked. Try again.')}};
 $('#bcopy').onclick=()=>{const M=ms().filter(on),b='🪩'.repeat(9);txt(b+'\n*Spotcheck list*\n'+dm(today())+'\n'+[...new Set(M.map(m=>m.dept))].map(d=>`\n*${d}*\n`+M.filter(m=>m.dept===d).map(m=>m.name+(done(m)?' ✅':'')).join('\n')).join('\n')+'\n\n'+b)};
 $('#bdef').onclick=()=>{const v=view();if(!v.length)return toast('Nothing to copy.');const h={todo:'Still to check',live:'Open defects',parts:'Parts needed',monitor:'To monitor',fixed:'Fixed'}[tab];txt(`*${h}* 🧰\n${dm(today())}\n\n`+v.map(({m,d})=>tab==='todo'?m.name:`*${m.name}*\n`+d.map(x=>'➡️ '+x.text+(x.status==='fixed'?' ✅':x.status==='open'||x.status===tab?'':` (${ST[x.status].toLowerCase()})`)).join('\n')).join(tab==='todo'?'\n':'\n\n'))};
+const HT={todo:'Still to check',live:'Open defects',parts:'Parts needed',monitor:'Defects to monitor',fixed:'Fixed defects'};
+const pt=t=>String(t??'').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/[^\x20-\x7e\xa0-\xff]/g,'').replace(/ +/g,' ').trim();
+function makePdf(title,v,plain){const p=new jspdf.jsPDF({unit:'mm',format:'a4'}),W=210,M=14,n=v.reduce((a,x)=>a+x.d.length,0);
+ p.setFillColor(255,196,22);p.rect(0,0,W,34,'F');p.setTextColor(30,28,24);p.setFont('helvetica','bold');p.setFontSize(20);p.text(pt(title),M,15);p.setFontSize(11);p.text(pt(team),M,22);p.setFont('helvetica','normal');
+ p.text(`${dm(today())}   ${plain?v.length+(v.length===1?' machine':' machines'):n+(n===1?' defect':' defects')+' on '+v.length+(v.length===1?' machine':' machines')}`,M,28.5);
+ const base={margin:{left:M,right:M,top:14,bottom:16},theme:'plain',styles:{font:'helvetica',fontSize:9.5,cellPadding:{top:1.7,bottom:1.7,left:1.5,right:1.5},textColor:[30,28,24],lineColor:[205,200,188],overflow:'linebreak',valign:'top'},headStyles:{fontStyle:'bold',fillColor:[30,28,24],textColor:[255,255,255]}};
+ let y=42;
+ if(plain)p.autoTable({...base,startY:y,head:[['Machine','Department','Model','Serial number']],body:v.map(({m})=>[m.name,m.dept,m.model||'',m.serial||''].map(pt)),styles:{...base.styles,lineWidth:{bottom:.2}}});
+ else for(const{m,d}of v){const k=cks(m.id)[0];if(y>250){p.addPage();y=16}
+  p.setFont('helvetica','bold');p.setFontSize(14);p.setTextColor(30,28,24);p.text(pt(m.name),M,y);p.setFont('helvetica','normal');p.setFontSize(9.5);p.setTextColor(90,86,76);
+  p.text(pt([m.model,m.serial&&'Serial '+m.serial,k&&`Checked ${dm(k.date)} at ${k.hours} hr by ${k.by}`].filter(Boolean).join('  |  ')||m.dept),M,y+5);
+  p.autoTable({...base,startY:y+7.5,head:[['Defect','Found','Status']],body:d.map(x=>[pt(x.text)+(x.note?'\n'+pt(x.note):''),dm(x.found),ST[x.status]+(x.status==='fixed'&&x.fixedOn?'\n'+dm(x.fixedOn):'')]),columnStyles:{0:{cellWidth:'auto'},1:{cellWidth:24},2:{cellWidth:30,fontStyle:'bold'}},styles:{...base.styles,lineWidth:{bottom:.2}},rowPageBreak:'avoid'});y=p.lastAutoTable.finalY+11}
+ const N=p.getNumberOfPages();for(let i=1;i<=N;i++){p.setPage(i);p.setFont('helvetica','normal');p.setFontSize(8.5);p.setTextColor(90,86,76);p.text(pt(team),M,289);p.text(`Page ${i} of ${N}`,W-M,289,{align:'right'})}
+ return p.output('blob')}
+async function sharePdf(title,v,plain){if(!v.length)return toast(title==='Parts needed'?'No parts needed yet. Set a defect to Parts needed first.':'Nothing to share.');if(!window.jspdf?.jsPDF?.API?.autoTable)return toast('Still loading. Try again in a few seconds.');
+ const name=(pt(title)+' '+dm(today()).replace(/\//g,'-')).replace(/[^\w.-]+/g,'_')+'.pdf';let f;try{f=new File([makePdf(title,v,plain)],name,{type:'application/pdf'})}catch(e){return toast('The PDF could not be made.')}
+ if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){if(e.name!=='AbortError')toast('Sharing did not open. Tap the button again.')}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);toast('PDF saved.')}
+$('#bpdf').onclick=()=>sharePdf(HT[tab],view(),tab==='todo');
+$('#mpdf').onclick=()=>{const m=S.machines.find(x=>x.id===cur),d=dfs(cur);if(!d.length)return toast('No defects on this machine to share.');sharePdf(m.name+' spot check',[{m,d}])};
 $('#bpaste').onclick=()=>{$('#dp').showModal()};$('#bround').onclick=()=>{$('#rd').value=today();$('#dr').showModal()};
 $('#fr').onsubmit=async e=>{e.preventDefault();const was=S.round;if(await save(()=>db.doc('meta/round').set({start:$('#rd').value}))){$('#dr').close();toast('New round started.',()=>was&&save(()=>db.doc('meta/round').set({start:was.start})))}};
 $('#fa').onsubmit=async e=>{e.preventDefault();const t=$('#nd').value.trim();if(!t)return;const n=S.defects.filter(d=>d.machine===cur).length+1;if(await save(()=>db.collection('defects').add({machine:cur,text:t,status:'open',found:today(),fixedOn:'',note:'',source:'manual',n})))$('#nd').value=''};
