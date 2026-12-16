@@ -38,7 +38,7 @@ header h1{font-size:clamp(32px,6vw,48px)}
 @media(min-width:760px){.dep.a{grid-column:span 12}.dep.b{grid-column:span 4}.dep.c{grid-column:span 8}}
 </style>
 <header><div class="w">
- <div class="top"><div><h1 id="tt">Spot Check Board</h1><p id="sum">Loading the board…</p></div>
+ <div class="top"><img id="lg" alt="Company logo" hidden><div style="flex:1 1 240px"><h1 id="tt">Spot Check Board</h1><p id="sum">Loading the board…</p></div>
  <div class="acts"><button class="go" id="bpaste">Paste a spot check</button><button id="bcopy">Copy list</button><button id="bround">New round</button><button id="bmenu">Menu</button></div></div>
  <p id="stale" hidden></p><div id="yard"></div>
  <p class="key" id="key" hidden>Solid black is checked this round, dashed is still to do. Red number is open defects. Tap a machine for its full story.</p>
@@ -53,7 +53,7 @@ main{padding-block:28px 60px}
 .d{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:4px 14px;align-items:center;padding-block:10px;border-top:1px solid var(--line)}
 .d p{font-weight:500}.d small{font-size:14px;color:var(--mute);display:block}.d select{font-weight:600;padding-inline:8px}
 .d.fixed p{color:var(--mute);text-decoration:line-through}.d.fixed select{color:var(--grn)}.d.open select{color:var(--red)}
-@media(max-width:520px){.d{grid-template-columns:minmax(0,1fr) 124px;gap:4px 10px}}
+@media(max-width:520px){.d{grid-template-columns:minmax(0,1fr) 140px;gap:4px 10px}}
 #empty{padding:28px 0}
 dialog{width:min(640px,100vw);max-width:100vw;max-height:92dvh;border:0;border-radius:12px;padding:0;background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:#000a}
@@ -81,7 +81,7 @@ dialog::backdrop{background:#000a}
  <form id="fp" hidden class="bx" style="padding:0"><div class="two"><div><label for="pm">Machine</label><select id="pm"></select></div><div><label for="pd">Date</label><input id="pd" type="date" required></div><div><label for="ph">Hours</label><input id="ph" inputmode="numeric"></div><div><label for="pb">Inspected by</label><input id="pb"></div></div>
  <div id="pv"></div><button class="go" id="ps">Save to the board</button></form></div></dialog>
 <dialog id="dr"><div class="hd"><h2>Start a new round</h2><button data-x>Close</button></div><form class="bx" id="fr"><p>Every machine goes back to “still to do” until it has a check on or after this date. Reports and open defects stay on the board.</p><div><label for="rd">Round starts</label><input id="rd" type="date" required></div><button class="go">Start round</button></form></dialog>
-<style>#stale{background:var(--blk);color:#fff;padding:8px 12px;border-radius:6px;margin-top:12px;font-weight:500}
+<style>#lg{height:84px;width:auto;align-self:center}#stale{background:var(--blk);color:#fff;padding:8px 12px;border-radius:6px;margin-top:12px;font-weight:500}
 #gate{padding-block:28px 60px;display:grid;gap:34px;max-width:560px}#gate form{display:grid;gap:12px}#gate h2{font-size:28px}
 .pp{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;border-top:1px solid var(--line);padding-block:8px}.pp select{width:auto}
 .code{font:700 26px/1.2 "Barlow Condensed","Arial Narrow",sans-serif}.by{font-size:14px;padding-bottom:30px}</style>
@@ -89,9 +89,10 @@ dialog::backdrop{background:#000a}
  <form id="gj"><h2 id="gh">Join a board</h2><div id="gcw"><label for="gc">Team code</label><input id="gc" autocomplete="off" autocapitalize="characters" placeholder="XXXXX-XXXXX" required></div><div><label for="gn">Your name</label><input id="gn" autocomplete="name" maxlength="60" required></div><button class="go">Open the board</button></form>
  <details id="gnew"><summary style="font-weight:600;min-height:44px;cursor:pointer">Start a new board for your own site</summary><form id="gm" style="margin-top:10px"><div><label for="mt1">Site or team name</label><input id="mt1" maxlength="60" required></div><div><label for="mn">Your name</label><input id="mn" autocomplete="name" maxlength="60" required></div><button class="go">Create my board</button></form></details>
 </section>
-<p class="w by mute">Built by Zane Pienaar</p>
+<p class="w by mute"><a href="help.html" style="color:inherit;display:inline-block;padding-block:12px">How to use this app</a><br>Built by Zane Pienaar</p>
 <dialog id="dmenu"><div class="hd"><h2>Menu</h2><button data-x>Close</button></div><div class="bx">
  <p id="whoami"></p>
+ <p><a href="help.html" style="color:inherit;font-weight:600;display:inline-block;padding-block:10px">How to use this app</a></p>
  <div id="inst"><h3>Put it on your phone</h3><p id="insth" style="margin-block:6px">iPhone: open this page in Safari, tap Share, then Add to Home Screen. Android: open the browser menu, then Add to Home screen. If the icon asks for a team code, type the code from your invite.</p><button id="binst" hidden>Install the app</button></div>
  <div id="adm"><h3>Invite people</h3><p class="mute">Send one of these on WhatsApp. They open it, type their name and they are in.</p>
  <div class="row" style="margin-block:8px"><button class="go" id="cl">Copy look-only invite</button><button id="ce">Copy invite that can edit</button></div><p id="cds" class="mute"></p>
@@ -127,11 +128,12 @@ async function rpc(f,a){const c=new AbortController,t=setTimeout(()=>c.abort(),1
 let ops=null;const put=o=>{ops.push(o)},uid=()=>'x'+[...crypto.getRandomValues(new Uint8Array(9))].map(x=>x.toString(36).padStart(2,'0')).join('');
 const db={doc:p=>{const[kind,id]=p.split('/');return{set:async data=>put({op:'set',kind,id,data}),update:async data=>put({op:'patch',kind,id,data}),delete:async()=>put({op:'delete',kind,id})}},collection:kind=>({add:async data=>put({op:'set',kind,id:uid(),data})})};
 async function save(f){ops=[];busy++;try{await f();const o=ops;await rpc('sc_save',{k:key,ops:o});await pull();return true}catch(e){if(e.out)leave(MSG.NOT_IN);else toast(e.known||'That did not save. Check your signal and try again.');return false}finally{busy--}}
-function take(b,at){rev=b.rev;role=b.role;team=b.team;me=b.me;S.machines=[];S.checks=[];S.defects=[];S.round=null;for(const d of b.docs){if(d.kind==='meta'){if(d.id==='round')S.round=d.data}else S[d.kind].push({...d.data,id:d.id})}ready=1;shell();draw()}
+function take(b,at){rev=b.rev;role=b.role;team=b.team;me=b.me;S.machines=[];S.checks=[];S.defects=[];S.round=null;S.logo='';for(const d of b.docs){if(d.kind==='meta'){if(d.id==='round')S.round=d.data;if(d.id==='logo')S.logo=d.data.svg}else S[d.kind].push({...d.data,id:d.id})}ready=1;shell();draw()}
 async function pull(){const k=key,b=await rpc('sc_board',{k,have:rev});if(k!==key)return;const n=Date.now();if(!b.same){LS('board',b);take(b)}LS('at',n);$('#stale').hidden=true}
 function stale(){const t=LS('at');$('#stale').hidden=false;$('#stale').textContent=ready?'No signal. This is the board from '+new Date(t).toLocaleString('en-ZA',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'.':'No signal. It will load when you are back online.'}
 async function tick(){if(!key||busy||document.hidden)return;try{await pull()}catch(e){e.out?leave(MSG.NOT_IN):stale()}}
-function shell(){const inn=!!key;document.title=inn&&team?team:'Spot Check Board';$('#tt').textContent=inn&&team?team:'Spot Check Board';$('#gate').hidden=inn;$('#main').hidden=$('#yard').hidden=$('.acts').hidden=!inn;if(!inn){$('#sum').textContent='See what is checked, what is broken and which parts are needed.';$('#key').hidden=true}
+let pic0='',png=null;function logo(){const v=typeof S.logo==='string'&&S.logo.startsWith('<svg')&&key?S.logo:'';if(v===pic0)return;pic0=v;png=null;const e=$('#lg');e.hidden=!v;if(!v)return e.removeAttribute('src');e.src='data:image/svg+xml,'+encodeURIComponent(v);const i=new Image;i.onload=()=>{const c=document.createElement('canvas');c.height=360;c.width=Math.round(360*i.width/i.height);c.getContext('2d').drawImage(i,0,0,c.width,c.height);try{png={d:c.toDataURL('image/png'),r:c.width/c.height}}catch{}};i.src=e.src}
+function shell(){logo();const inn=!!key;document.title=inn&&team?team:'Spot Check Board';$('#tt').textContent=inn&&team?team:'Spot Check Board';$('#gate').hidden=inn;$('#main').hidden=$('#yard').hidden=$('.acts').hidden=!inn;if(!inn){$('#sum').textContent='See what is checked, what is broken and which parts are needed.';$('#key').hidden=true}
  for(const q of['#bpaste','#bround','#fa','#edm'])$(q).hidden=role==='look';$('#adm').hidden=role!=='admin';$('#bload').hidden=role!=='admin'}
 function leave(m){key=null;rev=0;ready=0;for(const k of['key','board','at'])LS(k,null);S.machines=[];S.checks=[];S.defects=[];document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('#yard').innerHTML='';$('#stale').hidden=true;shell();if(m)toast(m)}
 const TR='<path class="bd" d="M44 8h58l8 6-9 24H52L42 22z"/><path class="bd" d="M6 40V24l7-12h23v28z"/><path class="bd" d="M36 34h62v7H36z"/><circle class="wh" cx="22" cy="46" r="9"/><circle class="wh" cx="66" cy="46" r="9"/><circle class="wh" cx="88" cy="46" r="9"/>';
@@ -197,7 +199,7 @@ $('#bdef').onclick=()=>{const v=view();if(!v.length)return toast('Nothing to cop
 const HT={todo:'Still to check',live:'Open defects',parts:'Parts needed',monitor:'Defects to monitor',fixed:'Fixed defects'};
 const pt=t=>String(t??'').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/[^\x20-\x7e\xa0-\xff]/g,'').replace(/ +/g,' ').trim();
 function makePdf(title,v,plain){const p=new jspdf.jsPDF({unit:'mm',format:'a4'}),W=210,M=14,n=v.reduce((a,x)=>a+x.d.length,0);
- p.setFillColor(255,196,22);p.rect(0,0,W,34,'F');p.setTextColor(30,28,24);p.setFont('helvetica','bold');p.setFontSize(20);p.text(pt(title),M,15);p.setFontSize(11);p.text(pt(team),M,22);p.setFont('helvetica','normal');
+ p.setFillColor(255,196,22);p.rect(0,0,W,34,'F');if(png)p.addImage(png.d,'PNG',W-M-25*png.r,4.5,25*png.r,25);p.setTextColor(30,28,24);p.setFont('helvetica','bold');p.setFontSize(20);p.text(pt(title),M,15);p.setFontSize(11);p.text(pt(team),M,22);p.setFont('helvetica','normal');
  p.text(`${dm(today())}   ${plain?v.length+(v.length===1?' machine':' machines'):n+(n===1?' defect':' defects')+' on '+v.length+(v.length===1?' machine':' machines')}`,M,28.5);
  const base={margin:{left:M,right:M,top:14,bottom:16},theme:'plain',styles:{font:'helvetica',fontSize:9.5,cellPadding:{top:1.7,bottom:1.7,left:1.5,right:1.5},textColor:[30,28,24],lineColor:[205,200,188],overflow:'linebreak',valign:'top'},headStyles:{fontStyle:'bold',fillColor:[30,28,24],textColor:[255,255,255]}};
  let y=42;
@@ -248,7 +250,7 @@ $('#dmenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!
  else if(b.dataset.dm)sure(b,async()=>{if(await save(()=>db.doc('machines/'+b.dataset.dm).delete())){machines();toast('Deleted with its checks and defects.')}})});
 $('#dmenu').addEventListener('change',e=>{if(e.target.dataset.r)manage({act:'role',target:e.target.dataset.r,val:e.target.value})});
 $('#bout').onclick=e=>sure(e.target,()=>{history.replaceState(null,'',location.pathname);gate();leave()});
-$('#bsave').onclick=()=>{const docs=[];for(const k of['machines','checks','defects'])for(const{id,...data}of S[k])docs.push({kind:k,id,data});if(S.round)docs.push({kind:'meta',id:'round',data:S.round});const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({spotcheck:1,docs})],{type:'application/json'}));a.download='spot-check-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)};
+$('#bsave').onclick=()=>{const docs=[];for(const k of['machines','checks','defects'])for(const{id,...data}of S[k])docs.push({kind:k,id,data});if(S.round)docs.push({kind:'meta',id:'round',data:S.round});if(S.logo)docs.push({kind:'meta',id:'logo',data:{svg:S.logo}});const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({spotcheck:1,docs})],{type:'application/json'}));a.download='spot-check-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)};
 $('#bload').onclick=()=>$('#bf').click();$('#bf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let j;try{j=JSON.parse(await f.text())}catch{}if(!j?.spotcheck||!Array.isArray(j.docs))return toast('That is not a spot check backup.');if(await save(async()=>j.docs.forEach(d=>put({op:'set',kind:d.kind,id:d.id,data:d.data})))){$('#dmenu').close();toast('Backup loaded.')}};
 let ask;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('#binst').hidden=false;$('#insth').hidden=true});$('#binst').onclick=()=>ask?.prompt();if(matchMedia('(display-mode:standalone)').matches||navigator.standalone)$('#inst').hidden=true;
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
