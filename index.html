@@ -40,7 +40,7 @@ header{overflow-x:clip}#cr{display:flex;flex-wrap:wrap;align-items:center;gap:2p
 </style>
 <header><div class="w">
  <div class="top"><img id="lg" alt="Company logo" hidden><div style="flex:1 1 240px"><h1 id="tt">Spot Check Board</h1><p id="cr">Created by Zane Pienaar <svg viewBox="0 0 100 56" aria-hidden="true"><g class="bob"><path d="M4 40V22L11 10H32V38H36V33H44L38 21L40 6H98L88 38H84V42H4Z" fill="#1e1c18"/><path d="M10 22L15 15H24V24H10Z" fill="#ffc416"/><circle cx="61" cy="15.500" r="2.600" fill="#ffc416"/><circle cx="75" cy="15.500" r="2.600" fill="#ffc416"/><path d="M57 22Q68 33 79 22" fill="none" stroke="#ffc416" stroke-width="3" stroke-linecap="round"/></g><g fill="#1e1c18" stroke="#ffc416" stroke-width="2.500"><g class="whl"><circle cx="19" cy="44" r="9"/><path d="M19 39V49M14 44H24"/></g><g class="whl"><circle cx="57" cy="44" r="9"/><path d="M57 39V49M52 44H62"/></g><g class="whl"><circle cx="77" cy="44" r="9"/><path d="M77 39V49M72 44H82"/></g></g></svg></p><p id="sum">Loading the board…</p></div>
- <div class="acts"><button class="go" id="bpaste">Paste a spot check</button><button id="bcopy">Copy list</button><button id="bround">New round</button><button id="bmenu">Menu</button></div></div>
+ <div class="acts"><button class="go" id="bform">Do a spot check</button><button id="bpaste">Paste a spot check</button><button id="bcopy">Copy list</button><button id="bround">New round</button><button id="bmenu">Menu</button></div></div>
  <p id="stale" hidden></p><div id="yard"></div>
  <p class="key" id="key" hidden>Solid black is checked this round, dashed is still to do. Red number is open defects. Tap a machine for its full story.</p>
 </div></header>
@@ -73,6 +73,7 @@ dialog::backdrop{background:#000a}
  <div id="list"></div>
 </main>
 <dialog id="dm"><div class="hd"><h2 id="mt"></h2><button data-x>Close</button></div><div class="bx">
+ <button class="go" id="mdo">Do a spot check</button>
  <div id="mi"></div>
  <button id="mpdf">Share this machine as a PDF</button>
  <form id="fa"><label for="nd">Add a defect</label><div class="row"><input id="nd" autocomplete="off" placeholder="What is wrong?"><button class="go">Add</button></div><button type="button" id="nph"><span id="npt">Image</span><small id="nps">Tap to take or choose a photo</small></button><input type="file" id="npf" accept="image/*" hidden></form>
@@ -83,6 +84,27 @@ dialog::backdrop{background:#000a}
  <div><label for="raw">Copy the report from the WhatsApp group and paste it here</label><textarea id="raw" rows="6" placeholder="*ADT Spot check report* …"></textarea></div>
  <form id="fp" hidden class="bx" style="padding:0"><div class="two"><div><label for="pm">Machine</label><select id="pm"></select></div><div><label for="pd">Date</label><input id="pd" type="date" required></div><div><label for="ph">Hours</label><input id="ph" inputmode="numeric"></div><div><label for="pb">Inspected by</label><input id="pb"></div></div>
  <div id="pv"></div><button class="go" id="ps">Save to the board</button></form></div></dialog>
+<style>
+#dc .hd span{font-weight:600;font-size:15px;margin-left:auto}
+.ln{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;border-top:1px solid var(--line);padding-block:7px}
+.ln>b{font-weight:500}.ln.miss>b{color:var(--red);font-weight:700}
+.sg{display:flex;gap:6px}.sg label{position:relative;display:block;cursor:pointer}.sg input{position:absolute;inset:0;opacity:0;width:100%;height:100%;min-height:0;margin:0;cursor:pointer}
+.sg span,.lg i{display:grid;place-items:center;width:46px;height:44px;border:1px solid var(--mute);border-radius:6px;font:700 21px/1 Barlow,system-ui,sans-serif}
+.sg input:focus-visible+span{outline:3px solid #2b7de0;outline-offset:2px}
+.sg input[value=ok]:checked+span,.lg .ok{background:#1b6e3c;border-color:#1b6e3c;color:#fff}.sg input[value=no]:checked+span,.lg .no{background:#b8250d;border-color:#b8250d;color:#fff}.sg input[value=at]:checked+span,.lg .at{background:var(--yel);border-color:var(--yel);color:var(--blk)}
+.lg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:15px}.lg div{display:flex;gap:7px;align-items:center}.lg i{width:28px;height:28px;font-size:15px;font-style:normal}
+.nt{grid-column:1/-1;display:grid;gap:2px;padding-bottom:4px}.nt .tick{border:0;padding-block:6px 2px;font-size:15px}
+.cl{display:grid;grid-template-columns:24px minmax(0,1fr);gap:2px 6px;font-size:15px;margin-top:6px}.cl b{grid-column:1/-1;margin-top:8px}
+</style>
+<dialog id="dc"><div class="hd"><h2 id="ct">Spot check</h2><span id="cc"></span><button data-x>Close</button></div><form class="bx" id="fc" novalidate>
+ <div class="warn" id="cd" hidden><p id="cdt"></p><button type="button" id="cdx" style="margin-top:8px">Start over</button></div>
+ <div class="two"><div><label for="cm">Machine</label><select id="cm"></select></div><div><label for="cda">Date</label><input id="cda" type="date" required></div><div><label for="ch">Hours</label><input id="ch" inputmode="numeric" autocomplete="off"></div><div><label for="cb">Inspected by</label><input id="cb" autocomplete="off"></div></div>
+ <p class="warn" id="cw" hidden></p>
+ <div id="cbody"><div id="co" style="margin-bottom:16px"></div><div class="lg"><div><i class="ok">✓</i>Good</div><div><i class="no">✕</i>Not OK</div><div><i class="at">!</i>Needs attention</div></div>
+ <div id="ci"></div>
+ <div style="margin-top:14px"><label for="cx">Other defects, one on each line</label><textarea id="cx" rows="3" placeholder="Anything that is not on the list above"></textarea></div>
+ <div style="margin-top:14px"><label for="cn2">Comments</label><textarea id="cn2" rows="2"></textarea></div></div>
+ <p class="warn" id="ce2" role="alert" hidden></p><button class="go" id="cs">Save spot check</button></form></dialog>
 <dialog id="dr"><div class="hd"><h2>Start a new round</h2><button data-x>Close</button></div><form class="bx" id="fr"><p>Every machine goes back to “still to do” until it has a check on or after this date. Reports and open defects stay on the board.</p><div><label for="rd">Round starts</label><input id="rd" type="date" required></div><button class="go">Start round</button></form></dialog>
 <style>@media(display-mode:standalone){header{padding-top:44px}}#lg{height:84px;width:auto;align-self:center}#nph{width:100%;margin-top:10px;min-height:96px;border:2px dashed var(--mute);display:grid;place-items:center;align-content:center;gap:2px}#nph small{font-weight:400;color:var(--mute);font-size:14px}#nph img{max-height:180px;max-width:100%;border-radius:6px}.pb{border:0;padding:0 10px 0 0;min-height:40px;font-size:15px;text-decoration:underline;text-underline-offset:3px}#phl{display:grid;gap:18px}#phl img{width:100%;border-radius:8px;display:block}#phl figure{margin:0}#phl figcaption{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;color:var(--mute);margin-top:6px}#stale{background:var(--blk);color:#fff;padding:8px 12px;border-radius:6px;margin-top:12px;font-weight:500}
 #gate{padding-block:28px 60px;display:grid;gap:34px;max-width:560px}#gate form{display:grid;gap:12px}#gate h2{font-size:28px}
@@ -137,8 +159,8 @@ function stale(){const t=LS('at');$('#stale').hidden=false;$('#stale').textConte
 async function tick(){if(!key||busy||document.hidden)return;try{await pull()}catch(e){e.out?leave(MSG.NOT_IN):stale()}}
 let pic0='',png=null;function logo(){const v=typeof S.logo==='string'&&S.logo.startsWith('<svg')&&key?S.logo:'';if(v===pic0)return;pic0=v;png=null;const e=$('#lg');e.hidden=!v;if(!v)return e.removeAttribute('src');e.src='data:image/svg+xml,'+encodeURIComponent(v);const i=new Image;i.onload=()=>{const c=document.createElement('canvas');c.height=360;c.width=Math.round(360*i.width/i.height);c.getContext('2d').drawImage(i,0,0,c.width,c.height);try{png={d:c.toDataURL('image/png'),r:c.width/c.height}}catch{}};i.src=e.src}
 function shell(){logo();const inn=!!key;document.title=inn&&team?team:'Spot Check Board';$('#tt').textContent=inn&&team?team:'Spot Check Board';$('#gate').hidden=inn;$('#main').hidden=$('#yard').hidden=$('.acts').hidden=!inn;if(!inn){$('#sum').textContent='See what is checked, what is broken and which parts are needed.';$('#key').hidden=true}
- for(const q of['#bpaste','#bround','#fa','#edm'])$(q).hidden=role==='look';$('#adm').hidden=role!=='admin';$('#bload').hidden=role!=='admin'}
-function leave(m){key=null;rev=0;ready=0;for(const k of['key','board','at'])LS(k,null);S.machines=[];S.checks=[];S.defects=[];document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('#yard').innerHTML='';$('#stale').hidden=true;shell();if(m)toast(m)}
+ for(const q of['#bform','#mdo','#bpaste','#bround','#fa','#edm'])$(q).hidden=role==='look';$('#adm').hidden=role!=='admin';$('#bload').hidden=role!=='admin'}
+function leave(m){key=null;rev=0;ready=0;for(const k of['key','board','at','drafts'])LS(k,null);S.machines=[];S.checks=[];S.defects=[];document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('#yard').innerHTML='';$('#stale').hidden=true;shell();if(m)toast(m)}
 const TR='<path class="bd" d="M44 8h58l8 6-9 24H52L42 22z"/><path class="bd" d="M6 40V24l7-12h23v28z"/><path class="bd" d="M36 34h62v7H36z"/><circle class="wh" cx="22" cy="46" r="9"/><circle class="wh" cx="66" cy="46" r="9"/><circle class="wh" cx="88" cy="46" r="9"/>';
 const EX='<path class="bd" d="M60 18h36l8 6v14H54V26z"/><path class="bd" d="M58 28 34 4l-7 3-15 27 5 3 14-20 24 20z"/><path class="bd" d="M4 33l14 2 1 12H7z"/><rect class="wh" x="48" y="42" width="60" height="13" rx="6.5"/>';
 const pic=m=>`<svg viewBox="0 0 114 58" aria-hidden="true">${m.kind==='ex'?EX:TR}<text x="${m.kind==='ex'?79:76}" y="${m.kind==='ex'?36:29}">${esc(m.no)}</text></svg>`;
@@ -158,13 +180,13 @@ function list(){const c=k=>S.defects.filter(d=>d.status===k).length;
  const T=[['todo','Still to check',ms().filter(m=>on(m)&&!done(m)).length],['live','All open',S.defects.filter(live).length],['parts','Parts needed',c('parts')],['monitor','Monitor',c('monitor')],['fixed','Fixed',c('fixed')]];
  $('#tabs').innerHTML=T.map(t=>`<button data-t="${t[0]}" aria-pressed="${t[0]===tab}">${t[1]} ${t[2]}</button>`).join('');
  const v=view();$('#list').innerHTML=v.map(({m,d})=>{const k=cks(m.id)[0];return`<section class="grp"><h3>${esc(m.name)} <span class="mute" style="font-size:18px">${esc(m.dept)}</span><button data-m="${esc(m.id)}">Open machine</button></h3>${tab==='todo'?`<p class="mute">${k?`Last check on record ${dm(k.date)} at ${esc(k.hours)} hr, by ${esc(k.by)}`:'No earlier spot check found'}</p>`:''}${d.map(row).join('')}</section>`}).join('')||`<p id="empty" class="mute">${!ready?'Loading…':$('#q').value?'Nothing matches that search.':tab==='todo'?ms().length?'Every machine is checked this round.':'No machines yet.':'Nothing here.'}</p>`}
-function mach(){const m=S.machines.find(x=>x.id===cur);if(!m)return;const C=cks(m.id),k=C[0],D=dfs(m.id),now=k&&k.date>=start();$('#mt').textContent=m.name;
+function mach(){const m=S.machines.find(x=>x.id===cur);if(!m)return;$('#mdo').textContent=drafts()[cur]?'Carry on with the spot check':'Do a spot check';const C=cks(m.id),k=C[0],D=dfs(m.id),now=k&&k.date>=start();$('#mt').textContent=m.name;
  $('#mi').innerHTML=`<div class="bx" style="padding:0"><div class="facts"><div><b>${m.off?'Off site':done(m)?'Checked':'Still to do'}</b><span>this round</span></div><div><b>${k?dm(k.date):'None'}</b><span>last report</span></div><div><b>${k?esc(k.hours)+' hr':'–'}</b><span>hours then</span></div><div><b>${k?esc(k.by):'–'}</b><span>inspected by</span></div>${m.model?`<div><b>${esc(m.model)}</b><span>model</span></div>`:''}${m.serial?`<div><b>${esc(m.serial)}</b><span>serial number</span></div>`:''}</div>
  ${m.ticked>=start()&&!now?`<p class="warn">Ticked on the list of ${dm(m.ticked)}, but the report itself is not on the board yet. Paste it in when you have it.</p>`:''}
  ${k?.query?`<p class="warn">${esc(k.query)}</p>`:''}
- ${k?.flags?.length?`<p class="warn">Not a clean tick on the checklist: ${k.flags.map(esc).join(', ')}</p>`:''}
+ ${k?.flags?.length?`<p class="warn">Needs attention on the checklist: ${k.flags.map(x=>esc(x.replace(/ \((look closer|needs attention)\)$/,''))).join(', ')}</p>`:''}
  <div><h3>Defects</h3>${D.map(row).join('')||'<p class="mute">None on the board.</p>'}</div></div>`;
- $('#mh').innerHTML=`${now||role==='look'?'':`<div class="row" style="margin-bottom:14px"><button data-tick>${done(m)?'Take the tick off':'Tick as checked without a report'}</button></div>`}<h3>Reports</h3>${C.map(c=>`<p style="margin-top:8px"><b>${dm(c.date)}</b>, ${esc(c.hours)} hr, ${esc(c.by)}</p>${c.old?.length?`<ul class="mute">${c.old.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${c.comments?`<p class="mute">${esc(c.comments)}</p>`:''}`).join('')||'<p class="mute">No spot check report found for this machine.</p>'}`}
+ $('#mh').innerHTML=`${now||role==='look'?'':`<div class="row" style="margin-bottom:14px"><button data-tick>${done(m)?'Take the tick off':'Tick as checked without a report'}</button></div>`}<h3>Reports</h3>${C.map(c=>`<p style="margin-top:8px"><b>${dm(c.date)}</b>, ${esc(c.hours)} hr, ${esc(c.by)}</p>${c.old?.length?`<ul class="mute">${c.old.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${c.comments?`<p class="mute">${esc(c.comments)}</p>`:''}${c.items?sheet(c):''}`).join('')||'<p class="mute">No spot check report found for this machine.</p>'}`}
 function draw(){yard();if(!document.activeElement?.matches?.('#list select'))list();if($('#dm').open&&!document.activeElement?.matches?.('#mi select'))mach()}
 // ---- WhatsApp template reader
 function parse(t){t=t.replace(/[\u200e\u200f\r]/g,'').replace(/<This message was edited>/g,'');const L=t.split('\n').map(x=>x.replace(/\*/g,'').trim());
@@ -177,10 +199,10 @@ function parse(t){t=t.replace(/[\u200e\u200f\r]/g,'').replace(/<This message was
  const end=L.findIndex((l,i)=>i>di&&(/^(Comments\b|Machine in good|Thanks)/i.test(l)||/^(\p{Extended_Pictographic}\s*){5,}$/u.test(l)));
  const clean=l=>l.replace(/^[\s➡️▶️•\-–]+/u,'').replace(/^\d+[.)]\s*/,'').replace(/[‼️❗]+/gu,'').trim();
  const defects=di<0?[]:L.slice(di+1,end<0?undefined:end).filter(l=>!/^[_\s⬇️]*$/u.test(l)).map(clean).filter(Boolean).map(l=>({text:l.replace(/[✅☑️]/gu,'').replace(/[\s,]+$/,''),status:/✅/.test(l)?'fixed':'open'}));
- const flags=(di<0?L:L.slice(0,di)).filter(l=>/[❌🔍]/u.test(l)).map(l=>l.replace(/[❌🔍]/gu,'').trim()+(/❌/.test(l)?' (not OK)':' (look closer)'));
+ const flags=(di<0?L:L.slice(0,di)).filter(l=>/[❌🔍➖]/u.test(l)).map(l=>l.replace(/[❌🔍➖]/gu,'').trim()+(/❌/.test(l)?' (not OK)':/➖/.test(l)?' (not checked)':' (needs attention)'));
  const comments=ci<0?'':L.slice(ci+1).filter(l=>l&&!/^_+$/.test(l)&&!/^(\p{Extended_Pictographic}\s*){5,}$/u.test(l)&&!/^Thanks/i.test(l)).join(' ');
  return{m,date,hours,by,defects,flags,comments}}
-const SW=new Set('to be the a on is and for of in at was with replace replaced resealed reseal sort check leak oil lite'.split(' '));
+const SW=new Set('to be the a on is and for of in at was with replace replaced resealed reseal sort check leak leaks leaking needs oil lite'.split(' '));
 const words=s=>new Set(s.toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w&&!SW.has(w)));
 const same=(a,b)=>{const x=words(a),y=words(b);let n=0;x.forEach(w=>y.has(w)&&n++);return n>0&&n/Math.max(1,Math.min(x.size,y.size))>=.6};
 function preview(){const p=parsed=parse($('#raw').value);const has=$('#raw').value.trim().length>20;$('#fp').hidden=!has;if(!has)return;
@@ -251,6 +273,50 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if('tick' in b.dataset){const m=S.machines.find(x=>x.id===cur),v=done(m)?'':today();await save(()=>db.doc('machines/'+cur).update({ticked:v}))}});
 document.addEventListener('change',async e=>{const id=e.target.dataset.d;if(!id)return;const d=S.defects.find(x=>x.id===id),v=e.target.value,was={status:d.status,fixedOn:d.fixedOn||''};e.target.blur();
  const ok=await save(()=>db.doc('defects/'+id).update({status:v,fixedOn:v==='fixed'?today():''}));draw();if(ok)toast('Marked '+ST[v].toLowerCase()+'.',()=>save(()=>db.doc('defects/'+id).update(was)))});
+// ---- spot check inside the app
+const CL={adt:[['Oil levels','Engine oil','Hydraulic oil','Transmission oil','Wet brake oil','Coolant level'],['Cylinders','Bucket lift cylinder','Steering cylinder'],['Hoses and pipes','All hoses checked & no oil leaks'],['Lights','Head lights','Indicators','Cab lights','Brake lights','Tail lights','Strobe lights','Hooter','Reverse hooters','Reverse camera'],['Grease system','Grease system working'],['Fire suppression','Fire extinguishers'],['General','Cab condition','All sandwiched','All greaseable','Tyre condition','Mirrors','Body condition','Windows','VDS','Visual inspection around','Bogie bolts & nuts']],
+ ex:[['Oil levels','Engine oil','Hydraulic oil','Coolant level','Final drive LH','Final drive RH','Swing motor LH','Swing motor RH'],['Cylinders','Bucket cylinder','Stick cylinder','Boom cylinders'],['Lights','Head lights','Cab lights','Boom lights','Tail lights','Hooter','Reverse hooters'],['Tracks','Idler','Rollers','Track links LH','Track links RH','Sprockets LH','Sprockets RH'],['Bucket, stick, boom','Bucket','Stick','Boom'],['Grease system','Grease system','Grease pipes','Bucket greased','Fire extinguisher'],['General','Cab condition','Body condition']]};
+const MK={ok:'✅',no:'❌',at:'🔍',na:'➖'},SAY={no:'not OK',at:'needs attention',na:'not checked'};
+let F=null,miss=false;const FM=()=>S.machines.find(m=>m.id===F?.id),FI=()=>CL[FM()?.kind==='ex'?'ex':'adt'].flatMap(s=>s.slice(1));
+const drafts=()=>LS('drafts')||{},keep=()=>{if(!F?.id)return;F.at=Date.now();const d=drafts();d[F.id]=F;LS('drafts',d)},drop=id=>{const d=drafts();delete d[id];LS('drafts',Object.keys(d).length?d:null)};
+const fresh=(id,o)=>({id,u:uid(),date:today(),hours:'',by:me,v:{},t:{},p:{},x:'',c:'',f:[],...o});
+const known=t=>dfs(F.id).filter(live).find(d=>same(d.text,t)),text=l=>{const n=(F.t[l]||'').trim();return l+': '+(n||SAY[F.v[l]])};
+const goes=l=>F.p[l]??!known((F.t[l]||'').trim()||l);
+function openForm(id){const d=id&&drafts()[id];F=d||fresh(id||'');miss=false;$('#cd').hidden=!d;if(d)$('#cdt').textContent='You are carrying on with the spot check you started on '+new Date(d.at).toLocaleString('en-GB',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'.';
+ $('#cm').innerHTML='<option value="">Choose…</option>'+ms().filter(m=>on(m)||m.id===id).map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');$('#cm').value=F.id;form();if(!$('#dc').open)$('#dc').showModal();$('#dc').scrollTop=0}
+function form(){const m=FM();$('#ct').textContent=m?m.name:'Spot check';$('#cbody').hidden=$('#cs').hidden=!m;$('#ce2').hidden=true;$('#cs').textContent='Save spot check';$('#cda').value=F.date;$('#cda').max=today();$('#ch').value=F.hours;$('#cb').value=F.by;$('#cx').value=F.x;$('#cn2').value=F.c;$('#cc').textContent='';warn();if(!m)return;let i=0;
+ $('#ci').innerHTML=CL[m.kind==='ex'?'ex':'adt'].map(([h,...L])=>`<h3 style="margin:18px 0 6px">${esc(h)}</h3>`+L.map(l=>{const n=i++;return`<div class="ln" data-l="${esc(l)}" role="radiogroup" aria-label="${esc(l)}"><b>${esc(l)}</b><div class="sg">${[['ok','✓','Good'],['no','✕','Not OK'],['at','!','Needs attention']].map(([v,s,a])=>`<label><input type="radio" name="c${n}" value="${v}" aria-label="${a}" ${F.v[l]===v?'checked':''}><span aria-hidden="true">${s}</span></label>`).join('')}</div><div class="nt"></div></div>`}).join('')).join('');
+ document.querySelectorAll('#ci .ln').forEach(note);const O=dfs(m.id).filter(live);
+ $('#co').innerHTML=O.length?`<details ${O.length<5||F.f.length?'open':''}><summary style="cursor:pointer;font-weight:600;padding-block:10px">${O.length} ${O.length===1?'defect is':'defects are'} already open on this machine</summary><p class="mute" style="margin-block:0 6px">No need to type these again. Tick the ones that are fixed now.</p>${O.map(d=>`<label class="tick"><input type="checkbox" data-cf="${esc(d.id)}" ${F.f.includes(d.id)?'checked':''}><span>${esc(d.text)}</span></label>`).join('')}</details>`:'';count()}
+function note(r){const l=r.dataset.l,v=F.v[l],e=r.querySelector('.nt');if(v!=='no'&&v!=='at'){e.innerHTML='';return}
+ if(!e.firstChild){e.innerHTML=`<input maxlength="300" aria-label="Note for ${esc(l)}" placeholder="What is wrong?" autocomplete="off"><label class="tick"><input type="checkbox"><span></span></label>`;e.firstChild.value=F.t[l]||''}
+ const k=known((F.t[l]||'').trim()||l),g=goes(l);e.querySelector('[type=checkbox]').checked=g;e.querySelector('span').innerHTML='Put it on the defect list'+(k&&!g?`<small class="mute" style="display:block">Looks like this one is already there: ${esc(k.text)}</small>`:'')}
+function count(){const L=FI(),n=L.filter(l=>F.v[l]).length;$('#cc').textContent=n+' of '+L.length;if(miss)document.querySelectorAll('#ci .ln').forEach(r=>r.classList.toggle('miss',!F.v[r.dataset.l]))}
+function warn(){const m=FM(),k=m&&cks(m.id).find(c=>c.date<F.date),w=[];if(m&&cks(m.id).some(c=>c.date===F.date))w.push(`There is already a spot check for ${m.name} on ${dm(F.date)}. Saving this one replaces it.`);if(k&&F.hours&&+F.hours<+k.hours)w.push(`The hours are lower than last time (${k.hours} on ${dm(k.date)}). Check that they are right.`);$('#cw').hidden=!w.length;$('#cw').textContent=w.join(' ')}
+$('#bform').onclick=()=>openForm('');$('#mdo').onclick=()=>openForm(cur);
+$('#cdx').onclick=e=>sure(e.target,()=>{const id=F.id;drop(id);openForm(id)});
+$('#cm').onchange=()=>{const id=$('#cm').value;if(F.id||drafts()[id])return openForm(id);F=fresh(id,{date:F.date,hours:F.hours,by:F.by});form()};
+$('#fc').addEventListener('input',e=>{const t=e.target,r=t.closest('.ln');if(t.id==='cm')return;
+ if(r){const l=r.dataset.l;if(t.type==='radio'){F.v[l]=t.value;note(r);r.classList.remove('miss')}else if(t.type==='checkbox'){F.p[l]=t.checked;note(r)}else{F.t[l]=t.value;note(r)}count()}
+ else if(t.dataset.cf)F.f=t.checked?[...F.f,t.dataset.cf]:F.f.filter(x=>x!==t.dataset.cf);
+ else{const k={cda:'date',ch:'hours',cb:'by',cx:'x',cn2:'c'}[t.id];if(k)F[k]=t.value;if(k==='date'||k==='hours')warn()}
+ if(miss){miss=false;$('#ce2').hidden=true;$('#cs').textContent='Save spot check'}keep()});
+$('#fc').onsubmit=async e=>{e.preventDefault();const m=FM();if(!m)return;const err=(t,q)=>{$('#ce2').textContent=t;$('#ce2').hidden=false;q?.focus()};
+ if(!F.date||F.date>today())return err('Choose the date of the spot check. It cannot be in the future.',$('#cda'));if(!/^\d{1,6}$/.test(F.hours.replace(/\s/g,'')))return err('Type the hours first, numbers only.',$('#ch'));if(!F.by.trim())return err('Type who did the inspection.',$('#cb'));
+ const L=FI(),left=L.filter(l=>!F.v[l]);if(left.length&&!miss){miss=true;count();err(`${left.length===1?'1 line is':left.length+' lines are'} not marked yet, shown in red. Go back and mark them, or save them as not checked.`);$('#cs').textContent='Save anyway';return}
+ const f=F,v={};for(const l of L)v[l]=f.v[l]||'na';const n0=S.defects.filter(d=>d.machine===m.id).length,add=[];const open=new Set(dfs(m.id).filter(live).map(d=>d.text.toLowerCase()));
+ L.forEach((l,i)=>{if((v[l]==='no'||v[l]==='at')&&goes(l))add.push({id:f.u+'-'+i,text:text(l),status:'open'})});
+ f.x.split('\n').map(x=>x.replace(/^[\s➡️•\-–]+/u,'').trim()).filter(Boolean).forEach((x,i)=>{const t=x.replace(/[✅☑️]/gu,'').trim();if(t&&!open.has(t.toLowerCase()))add.push({id:f.u+'-x'+i,text:t.slice(0,500),status:/✅/.test(x)?'fixed':'open'})});
+ const notes={};for(const l of L)if((v[l]==='no'||v[l]==='at')&&f.t[l]?.trim())notes[l]=f.t[l].trim();const b=$('#cs');b.disabled=true;b.textContent='Saving…';
+ const done1=await save(async()=>{await db.doc('checks/'+m.id+'-'+f.date).set({machine:m.id,date:f.date,hours:f.hours.replace(/\s/g,''),by:f.by.trim(),flags:L.filter(l=>v[l]!=='ok').map(l=>`${l} (${SAY[v[l]]})`),comments:f.c.trim(),items:v,notes});
+  add.forEach((d,i)=>put({op:'set',kind:'defects',id:d.id,data:{machine:m.id,text:d.text,status:d.status,found:f.date,fixedOn:d.status==='fixed'?f.date:'',note:'',source:'check',n:n0+i+1}}));
+  for(const x of f.f)if(S.defects.some(d=>d.id===x&&live(d)))await db.doc('defects/'+x).update({status:'fixed',fixedOn:f.date})});
+ b.disabled=false;b.textContent='Save spot check';miss=false;if(!done1){if(key)err('It did not save, but nothing is lost. It is kept on this phone. Try again when you have signal.');return}
+ drop(m.id);F=null;$('#dc').close();cur=m.id;draw();mach();if(!$('#dm').open)$('#dm').showModal();$('#dm').scrollTop=0;toast(add.length?'Spot check saved. You can add photos under the defects.':'Spot check saved.')};
+$('#dc').addEventListener('close',()=>{if($('#dm').open)mach()});
+const sheet=c=>{const m=S.machines.find(x=>x.id===c.machine);return`<details style="margin-top:4px"><summary style="cursor:pointer;min-height:40px;padding-block:8px;font-weight:600">See the checklist</summary><div class="cl">${CL[m?.kind==='ex'?'ex':'adt'].map(([h,...L])=>`<b>${esc(h)}</b>`+L.filter(l=>c.items[l]).map(l=>`<span>${MK[c.items[l]]||''}</span><span>${esc(l)}${c.items[l]==='na'?' <span class="mute">(not checked)</span>':''}${c.notes?.[l]?`<small class="mute" style="display:block">${esc(c.notes[l])}</small>`:''}</span>`).join('')).join('')}</div></details><button data-wa="${esc(c.id)}" style="margin-top:8px">Copy for WhatsApp</button>`};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-wa]');if(!b)return;const c=S.checks.find(x=>x.id===b.dataset.wa),m=c&&S.machines.find(x=>x.id===c.machine);if(!m)return;const ex=m.kind==='ex',_='_'.repeat(25),D=dfs(m.id).filter(d=>d.found<=c.date&&(live(d)||d.fixedOn>=c.date));
+ txt([ex?'*Spot check report*\nExcavator\n':'*ADT Spot check report*\n',`*Date* ${dm(c.date)}`,`*Plant* ${m.name}`,`*${ex?'SMR':'Hours'}* ${c.hours}`,`*Inspected by* ${c.by}`,...CL[ex?'ex':'adt'].map(([h,...L])=>`${_}\n*${h}*\n\n`+L.filter(l=>c.items[l]).map(l=>l+' '+MK[c.items[l]]).join('\n')),`${_}\n*Defects*\n\n${D.map(d=>'➡️'+d.text+(d.status==='fixed'&&d.fixedOn<=c.date?' ✅':'')).join('\n')||'None'}`,`${_}\n*Comments*\n\n${c.comments||'None'}`].join('\n'))});
 // ---- join, menu, machines
 const busyBtn=async(f,fn)=>{const b=f.querySelector('button.go')||f;b.disabled=true;try{await fn()}catch(e){toast(e.known||'Could not connect. Check your signal and try again.')}b.disabled=false};
 const enter=async k=>{key=k;rev=0;LS('key',k);await pull()};
