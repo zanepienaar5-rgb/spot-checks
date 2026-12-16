@@ -1,0 +1,10 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Copy the photo code</title>
+<body style="margin:0;padding:24px 16px;background:#ffc416;color:#1e1c18;font:18px/1.5 system-ui,sans-serif"><h1 style="font-size:30px;margin:0 0 14px">Copy the photo code</h1>
+<button id="b" disabled style="width:100%;min-height:84px;font:700 24px system-ui;background:#1e1c18;color:#fff;border:0;border-radius:10px">Loading…</button><p id="m" role="status">Then paste it in the Supabase SQL Editor and tap Run.</p>
+<textarea id="t" readonly aria-label="Setup code" style="width:100%;height:220px;box-sizing:border-box;font:16px monospace"></textarea>
+<script>
+const b=document.getElementById('b'),t=document.getElementById('t'),m=document.getElementById('m');
+fetch('photos.sql',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.text()}).then(x=>{t.value=x;b.disabled=false;b.textContent='Copy the code'}).catch(()=>{b.textContent='Could not load. Refresh the page.'});
+b.onclick=async()=>{let ok=0;try{await navigator.clipboard.writeText(t.value);ok=1}catch{t.focus();t.setSelectionRange(0,t.value.length);ok=document.execCommand('copy')}
+b.textContent=ok?'Copied':'Copy the code';m.textContent=ok?'Copied all '+t.value.split('\n').length+' lines. Now paste it in the Supabase SQL Editor and tap Run.':'Hold your finger on the code below, tap Select All, then Copy.'};
+</script></body></html>
