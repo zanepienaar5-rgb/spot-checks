@@ -32,7 +32,7 @@ header h1{font-size:clamp(32px,6vw,48px)}
 .m:hover{background:#0000000f}.m svg{display:block;width:100%;height:auto;max-height:74px}
 .m b{font-size:14px;font-weight:600;display:block;line-height:1.2}
 .m .bd{fill:none;stroke:var(--blk);stroke-width:2;stroke-dasharray:4 3}.m .wh{fill:var(--yel);stroke:var(--blk);stroke-width:2}.m text{font:700 19px "Barlow Condensed","Arial Narrow",sans-serif;fill:var(--blk);text-anchor:middle}
-.m.ok .bd{fill:var(--blk);stroke-dasharray:none}.m.ok .wh{fill:var(--blk);stroke:var(--yel);stroke-width:2.5}.m.ok text{fill:#fff}
+.m.off{opacity:.55}.m.ok .bd{fill:var(--blk);stroke-dasharray:none}.m.ok .wh{fill:var(--blk);stroke:var(--yel);stroke-width:2.5}.m.ok text{fill:#fff}
 .m i{position:absolute;right:-2px;top:-7px;min-width:24px;height:24px;border-radius:12px;background:#b8250d;color:#fff;font:700 14px/24px Barlow,sans-serif;padding:0 6px}
 .key{font-size:14px;margin-top:14px}
 @media(min-width:760px){.dep.a{grid-column:span 12}.dep.b{grid-column:span 4}.dep.c{grid-column:span 8}}
@@ -97,7 +97,7 @@ dialog::backdrop{background:#000a}
  <h3 style="margin-top:18px">People</h3><div id="pl"></div>
  <button id="cn" style="margin-top:10px">Make new invite codes</button><p class="mute" style="font-size:14px;margin-top:4px">Old invites stop working. People already in stay in.</p>
  <form id="fnm" style="margin-top:14px"><label for="tn">Board name</label><div class="row"><input id="tn" maxlength="60" required><button>Rename</button></div></form></div>
- <div id="edm"><h3>Machines</h3><div id="ml"></div><form id="fm" class="bx" style="padding:12px 0 0"><p style="font-weight:700" id="fmt">Add a machine</p><div class="two"><div><label for="xn">Name</label><input id="xn" placeholder="Volvo 01" maxlength="30" required></div><div><label for="xd">Department</label><input id="xd" list="dl" placeholder="Bench prep" maxlength="30" required><datalist id="dl"></datalist></div></div><div><label for="xk">Type</label><select id="xk"><option value="adt">Dump truck</option><option value="ex">Excavator</option></select></div><button class="go" id="xs">Add machine</button></form></div>
+ <div id="edm"><h3>Machines</h3><div id="ml"></div><form id="fm" class="bx" style="padding:12px 0 0"><p style="font-weight:700" id="fmt">Add a machine</p><div class="two"><div><label for="xn">Name</label><input id="xn" placeholder="Volvo 01" maxlength="30" required></div><div><label for="xd">Department</label><input id="xd" list="dl" placeholder="Bench prep" maxlength="30" required><datalist id="dl"></datalist></div></div><div><label for="xk">Type</label><select id="xk"><option value="adt">Dump truck</option><option value="ex">Excavator</option></select></div><div class="two"><div><label for="xm">Model</label><input id="xm" placeholder="Volvo A40G" maxlength="40"></div><div><label for="xr">Serial number</label><input id="xr" maxlength="40"></div></div><label class="tick"><input type="checkbox" id="xo"><span>Off site, leave it out of the count</span></label><button class="go" id="xs">Add machine</button></form></div>
  <div><h3>Backup</h3><div class="row" style="margin-top:8px"><button id="bsave">Save a backup</button><button id="bload">Load a backup</button><input type="file" id="bf" accept=".json,application/json" hidden></div></div>
  <button id="bout">Leave this board on this phone</button></div></dialog>
 <div id="toast" role="status" hidden></div>
@@ -112,6 +112,7 @@ const dm=d=>d?String(d).split('-').reverse().join('/'):'';
 const ms=()=>[...S.machines].sort((a,b)=>a.order-b.order);
 const cks=id=>S.checks.filter(c=>c.machine===id).sort((a,b)=>a.date<b.date?1:-1);
 const dfs=id=>S.defects.filter(d=>d.machine===id).sort((a,b)=>(a.status==='fixed')-(b.status==='fixed')||(a.n||0)-(b.n||0));
+const on=m=>!m.off;
 const live=d=>d.status!=='fixed';
 const start=()=>S.round?.start||'0000';
 const done=m=>(cks(m.id)[0]?.date||'')>=start()||(m.ticked||'')>=start();
@@ -134,23 +135,23 @@ function leave(m){key=null;rev=0;ready=0;for(const k of['key','board','at'])LS(k
 const TR='<path class="bd" d="M44 8h58l8 6-9 24H52L42 22z"/><path class="bd" d="M6 40V24l7-12h23v28z"/><path class="bd" d="M36 34h62v7H36z"/><circle class="wh" cx="22" cy="46" r="9"/><circle class="wh" cx="66" cy="46" r="9"/><circle class="wh" cx="88" cy="46" r="9"/>';
 const EX='<path class="bd" d="M60 18h36l8 6v14H54V26z"/><path class="bd" d="M58 28 34 4l-7 3-15 27 5 3 14-20 24 20z"/><path class="bd" d="M4 33l14 2 1 12H7z"/><rect class="wh" x="48" y="42" width="60" height="13" rx="6.5"/>';
 const pic=m=>`<svg viewBox="0 0 114 58" aria-hidden="true">${m.kind==='ex'?EX:TR}<text x="${m.kind==='ex'?79:76}" y="${m.kind==='ex'?36:29}">${esc(m.no)}</text></svg>`;
-function yard(){const M=ms();if(!M.length){$('#yard').innerHTML='';$('#key').hidden=true;$('#sum').textContent=role==='look'?'No machines on this board yet.':'No machines yet. Open Menu and add your first one.';return}const deps=[...new Set(M.map(m=>m.dept))],n=M.filter(done).length;
+function yard(){const M=ms();if(!M.length){$('#yard').innerHTML='';$('#key').hidden=true;$('#sum').textContent=role==='look'?'No machines on this board yet.':'No machines yet. Open Menu and add your first one.';return}const deps=[...new Set(M.map(m=>m.dept))],A=M.filter(on),n=A.filter(done).length;
  const op=S.defects.filter(live).length,fx=S.defects.length-op;
- $('#sum').textContent=`${n} of ${M.length} machines checked since ${dm(start())}. ${op} defects open, ${fx} fixed.`;$('#key').hidden=false;
+ $('#sum').textContent=`${n} of ${A.length} machines checked since ${dm(start())}. ${op} defects open, ${fx} fixed.`;$('#key').hidden=false;
  const sz=x=>x.length>5?'a':x.length>3?'c':'b';
- $('#yard').innerHTML=deps.map(d=>{const x=M.filter(m=>m.dept===d);return`<section class="dep ${sz(x)}"><h2><span>${esc(d)}</span><span>${x.filter(done).length}/${x.length}</span></h2><div class="park">${x.map(m=>{const o=dfs(m.id).filter(live).length;return`<button class="m ${done(m)?'ok':''}" data-m="${esc(m.id)}" aria-label="${esc(m.name)}, ${done(m)?'checked':'still to do'}, ${o} open defects">${pic(m)}<b>${esc(m.name)}</b>${o?`<i>${o}</i>`:''}</button>`}).join('')}</div></section>`}).join('')}
+ $('#yard').innerHTML=deps.map(d=>{const x=M.filter(m=>m.dept===d);return`<section class="dep ${sz(x)}"><h2><span>${esc(d)}</span><span>${x.filter(m=>on(m)&&done(m)).length}/${x.filter(on).length}</span></h2><div class="park">${x.map(m=>{const o=dfs(m.id).filter(live).length;return`<button class="m ${done(m)?'ok':''}${m.off?' off':''}" data-m="${esc(m.id)}" aria-label="${esc(m.name)}, ${m.off?'off site':done(m)?'checked':'still to do'}, ${o} open defects">${pic(m)}<b>${esc(m.name)}${m.off?'<br>off site':''}</b>${o?`<i>${o}</i>`:''}</button>`}).join('')}</div></section>`}).join('')}
 const sub=d=>[d.status==='fixed'&&d.fixedOn?'Fixed '+dm(d.fixedOn):'Found '+dm(d.found),d.source==='shift'?'from shift report':'',d.note,d.who?'Last changed by '+d.who:''].filter(Boolean).map(esc).join('. ');
 const row=d=>role==='look'?`<div class="d ${esc(d.status)}"><div><p>${esc(d.text)}</p><small>${sub(d)}</small></div><b>${ST[d.status]||''}</b></div>`:`<div class="d ${esc(d.status)}"><div><p>${esc(d.text)}</p><small>${sub(d)}</small></div><select data-d="${esc(d.id)}" id="s-${esc(d.id)}" aria-label="Status of ${esc(d.text)}">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${k===d.status?'selected':''}>${v}</option>`).join('')}</select></div>`;
 function view(){const q=$('#q').value.trim().toLowerCase(),M=ms();
- const hit=(m,d)=>!q||(m.id+' '+m.name+' '+d.text+' '+(d.note||'')).toLowerCase().includes(q);
- if(tab==='todo')return M.filter(m=>!done(m)&&(!q||(m.id+' '+m.name+' '+m.dept).toLowerCase().includes(q))).map(m=>({m,d:[]}));
+ const hit=(m,d)=>!q||(m.id+' '+m.name+' '+(m.model||'')+' '+d.text+' '+(d.note||'')).toLowerCase().includes(q);
+ if(tab==='todo')return M.filter(m=>on(m)&&!done(m)&&(!q||(m.id+' '+m.name+' '+m.dept).toLowerCase().includes(q))).map(m=>({m,d:[]}));
  return M.map(m=>({m,d:dfs(m.id).filter(d=>(tab==='live'?live(d):d.status===tab)&&hit(m,d))})).filter(x=>x.d.length)}
 function list(){const c=k=>S.defects.filter(d=>d.status===k).length;
- const T=[['todo','Still to check',ms().filter(m=>!done(m)).length],['live','All open',S.defects.filter(live).length],['parts','Parts needed',c('parts')],['monitor','Monitor',c('monitor')],['fixed','Fixed',c('fixed')]];
+ const T=[['todo','Still to check',ms().filter(m=>on(m)&&!done(m)).length],['live','All open',S.defects.filter(live).length],['parts','Parts needed',c('parts')],['monitor','Monitor',c('monitor')],['fixed','Fixed',c('fixed')]];
  $('#tabs').innerHTML=T.map(t=>`<button data-t="${t[0]}" aria-pressed="${t[0]===tab}">${t[1]} ${t[2]}</button>`).join('');
  const v=view();$('#list').innerHTML=v.map(({m,d})=>{const k=cks(m.id)[0];return`<section class="grp"><h3>${esc(m.name)} <span class="mute" style="font-size:18px">${esc(m.dept)}</span><button data-m="${esc(m.id)}">Open machine</button></h3>${tab==='todo'?`<p class="mute">${k?`Last check on record ${dm(k.date)} at ${esc(k.hours)} hr, by ${esc(k.by)}`:'No earlier spot check found'}</p>`:''}${d.map(row).join('')}</section>`}).join('')||`<p id="empty" class="mute">${!ready?'Loading…':$('#q').value?'Nothing matches that search.':tab==='todo'?ms().length?'Every machine is checked this round.':'No machines yet.':'Nothing here.'}</p>`}
 function mach(){const m=S.machines.find(x=>x.id===cur);if(!m)return;const C=cks(m.id),k=C[0],D=dfs(m.id),now=k&&k.date>=start();$('#mt').textContent=m.name;
- $('#mi').innerHTML=`<div class="bx" style="padding:0"><div class="facts"><div><b>${done(m)?'Checked':'Still to do'}</b><span>this round</span></div><div><b>${k?dm(k.date):'None'}</b><span>last report</span></div><div><b>${k?esc(k.hours)+' hr':'–'}</b><span>hours then</span></div><div><b>${k?esc(k.by):'–'}</b><span>inspected by</span></div></div>
+ $('#mi').innerHTML=`<div class="bx" style="padding:0"><div class="facts"><div><b>${m.off?'Off site':done(m)?'Checked':'Still to do'}</b><span>this round</span></div><div><b>${k?dm(k.date):'None'}</b><span>last report</span></div><div><b>${k?esc(k.hours)+' hr':'–'}</b><span>hours then</span></div><div><b>${k?esc(k.by):'–'}</b><span>inspected by</span></div>${m.model?`<div><b>${esc(m.model)}</b><span>model</span></div>`:''}${m.serial?`<div><b>${esc(m.serial)}</b><span>serial number</span></div>`:''}</div>
  ${m.ticked>=start()&&!now?`<p class="warn">Ticked on the list of ${dm(m.ticked)}, but the report itself is not on the board yet. Paste it in when you have it.</p>`:''}
  ${k?.query?`<p class="warn">${esc(k.query)}</p>`:''}
  ${k?.flags?.length?`<p class="warn">Not a clean tick on the checklist: ${k.flags.map(esc).join(', ')}</p>`:''}
@@ -189,7 +190,7 @@ $('#fp').onsubmit=async e=>{e.preventDefault();const id=$('#pm').value;if(!id)re
  b.disabled=false;if(ok){$('#raw').value='';$('#fp').hidden=true;$('#dp').close();draw();toast('Spot check saved.')}};
 // ---- actions
 const txt=async t=>{try{await navigator.clipboard.writeText(t);toast('Copied. Paste it in WhatsApp.')}catch{toast('Copy was blocked. Try again.')}};
-$('#bcopy').onclick=()=>{const M=ms(),b='🪩'.repeat(9);txt(b+'\n*Spotcheck list*\n'+dm(today())+'\n'+[...new Set(M.map(m=>m.dept))].map(d=>`\n*${d}*\n`+M.filter(m=>m.dept===d).map(m=>m.name+(done(m)?' ✅':'')).join('\n')).join('\n')+'\n\n'+b)};
+$('#bcopy').onclick=()=>{const M=ms().filter(on),b='🪩'.repeat(9);txt(b+'\n*Spotcheck list*\n'+dm(today())+'\n'+[...new Set(M.map(m=>m.dept))].map(d=>`\n*${d}*\n`+M.filter(m=>m.dept===d).map(m=>m.name+(done(m)?' ✅':'')).join('\n')).join('\n')+'\n\n'+b)};
 $('#bdef').onclick=()=>{const v=view();if(!v.length)return toast('Nothing to copy.');const h={todo:'Still to check',live:'Open defects',parts:'Parts needed',monitor:'To monitor',fixed:'Fixed'}[tab];txt(`*${h}* 🧰\n${dm(today())}\n\n`+v.map(({m,d})=>tab==='todo'?m.name:`*${m.name}*\n`+d.map(x=>'➡️ '+x.text+(x.status==='fixed'?' ✅':x.status==='open'||x.status===tab?'':` (${ST[x.status].toLowerCase()})`)).join('\n')).join(tab==='todo'?'\n':'\n\n'))};
 $('#bpaste').onclick=()=>{$('#dp').showModal()};$('#bround').onclick=()=>{$('#rd').value=today();$('#dr').showModal()};
 $('#fr').onsubmit=async e=>{e.preventDefault();const was=S.round;if(await save(()=>db.doc('meta/round').set({start:$('#rd').value}))){$('#dr').close();toast('New round started.',()=>was&&save(()=>db.doc('meta/round').set({start:was.start})))}};
@@ -217,11 +218,11 @@ const invite=w=>ppl?txt(`Spot check board: ${team}\nOpen the link and type your 
 $('#cl').onclick=()=>invite('look');$('#ce').onclick=()=>invite('edit');
 $('#cn').onclick=async()=>{if(await manage({act:'codes'}))toast('New codes are ready. Old invites no longer work.')};
 $('#fnm').onsubmit=async e=>{e.preventDefault();if(await manage({act:'rename',val:$('#tn').value})){await tick();toast('Renamed.')}};
-$('#fm').onsubmit=async e=>{e.preventDefault();const name=$('#xn').value.trim(),dept=$('#xd').value.trim(),kind=$('#xk').value,no=(name.match(/\d+/)||[name.slice(0,4)])[0].slice(0,4),M=ms();if(M.some(m=>m.id!==edit&&m.name.toLowerCase()===name.toLowerCase()))return toast(name+' is already on the board.');
- const same=M.find(m=>m.dept.toLowerCase()===dept.toLowerCase()),d=same?same.dept:dept;const ok=await save(()=>edit?db.doc('machines/'+edit).update({name,dept:d,kind,no}):db.collection('machines').add({name,dept:d,kind,no,order:Math.max(0,...M.map(m=>m.order||0))+1,ticked:''}));if(ok){const was=edit;form0();$('#xd').value=d;machines();toast(was?'Saved.':name+' added.')}};
+$('#fm').onsubmit=async e=>{e.preventDefault();const name=$('#xn').value.trim(),dept=$('#xd').value.trim(),kind=$('#xk').value,x={model:$('#xm').value.trim(),serial:$('#xr').value.trim(),off:$('#xo').checked},no=(name.match(/\d+/)||[name.slice(0,4)])[0].slice(0,4),M=ms();if(M.some(m=>m.id!==edit&&m.name.toLowerCase()===name.toLowerCase()))return toast(name+' is already on the board.');
+ const same=M.find(m=>m.dept.toLowerCase()===dept.toLowerCase()),d=same?same.dept:dept;const ok=await save(()=>edit?db.doc('machines/'+edit).update({name,dept:d,kind,no,...x}):db.collection('machines').add({name,dept:d,kind,no,...x,order:Math.max(0,...M.map(m=>m.order||0))+1,ticked:''}));if(ok){const was=edit;form0();$('#xd').value=d;machines();toast(was?'Saved.':name+' added.')}};
 const sure=(b,f)=>{if(b.dataset.sure)return f();b.dataset.sure=1;const t=b.textContent;b.textContent='Tap again';setTimeout(()=>{delete b.dataset.sure;if(b.isConnected)b.textContent=t},3500)};
 $('#dmenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.rm)sure(b,()=>manage({act:'remove',target:b.dataset.rm}));
- else if(b.dataset.em){const m=S.machines.find(x=>x.id===b.dataset.em);edit=m.id;$('#xn').value=m.name;$('#xd').value=m.dept;$('#xk').value=m.kind;$('#fmt').textContent='Change '+m.name;$('#xs').textContent='Save changes';$('#xn').focus()}
+ else if(b.dataset.em){const m=S.machines.find(x=>x.id===b.dataset.em);edit=m.id;$('#xn').value=m.name;$('#xd').value=m.dept;$('#xk').value=m.kind;$('#xm').value=m.model||'';$('#xr').value=m.serial||'';$('#xo').checked=!!m.off;$('#fmt').textContent='Change '+m.name;$('#xs').textContent='Save changes';$('#xn').focus()}
  else if(b.dataset.dm)sure(b,async()=>{if(await save(()=>db.doc('machines/'+b.dataset.dm).delete())){machines();toast('Deleted with its checks and defects.')}})});
 $('#dmenu').addEventListener('change',e=>{if(e.target.dataset.r)manage({act:'role',target:e.target.dataset.r,val:e.target.value})});
 $('#bout').onclick=e=>sure(e.target,()=>{history.replaceState(null,'',location.pathname);gate();leave()});
