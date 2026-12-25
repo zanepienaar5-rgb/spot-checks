@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Spot Check Board</title>
-<meta name="description" content="See which machines are checked, what is broken and which parts are needed."><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#ffc416">
+<title>ZP Core Fleet Inspections</title>
+<meta name="description" content="See which machines are checked, what is broken and which parts are needed."><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0c0c0e">
 <meta property="og:title" content="Spot Check Board"><meta property="og:description" content="Open, type your name, and see every machine.">
-<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Spot Checks">
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ZP Inspect">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#1d1c1a);--ink:light-dark(#1e1c18,#f3f0e8);--mute:light-dark(#625e55,#b3aea2);--line:light-dark(#d9d5ca,#3d3a34);--soft:light-dark(#f4f1e9,#292723);--yel:#ffc416;--blk:#1e1c18;--red:light-dark(#c42b12,#ff8a70);--grn:light-dark(#1b6e3c,#7fd39d)}
@@ -38,11 +38,11 @@ header{overflow-x:clip}#cr{display:flex;flex-wrap:wrap;align-items:center;gap:2p
 .key{font-size:14px;margin-top:14px}
 @media(min-width:760px){.dep.a{grid-column:span 12}.dep.b{grid-column:span 4}.dep.c{grid-column:span 8}}
 </style>
-<header><div class="w">
- <div class="top"><img id="lg" alt="Company logo" hidden><div style="flex:1 1 240px"><h1 id="tt">Spot Check Board</h1><p id="cr">Created by Zane Pienaar <svg viewBox="0 0 100 56" aria-hidden="true"><g class="bob"><path d="M4 40V22L11 10H32V38H36V33H44L38 21L40 6H98L88 38H84V42H4Z" fill="#1e1c18"/><path d="M10 22L15 15H24V24H10Z" fill="#ffc416"/><circle cx="61" cy="15.500" r="2.600" fill="#ffc416"/><circle cx="75" cy="15.500" r="2.600" fill="#ffc416"/><path d="M57 22Q68 33 79 22" fill="none" stroke="#ffc416" stroke-width="3" stroke-linecap="round"/></g><g fill="#1e1c18" stroke="#ffc416" stroke-width="2.500"><g class="whl"><circle cx="19" cy="44" r="9"/><path d="M19 39V49M14 44H24"/></g><g class="whl"><circle cx="57" cy="44" r="9"/><path d="M57 39V49M52 44H62"/></g><g class="whl"><circle cx="77" cy="44" r="9"/><path d="M77 39V49M72 44H82"/></g></g></svg></p><p id="sum">Loading the board…</p></div>
+<div id="zpo" aria-hidden="true"><img src="zp.png" alt=""><h2>Fleet Inspections</h2><p>Founded by Zane Pienaar</p></div><script>try{if(sessionStorage["zp.seen"])document.getElementById("zpo").remove();else sessionStorage["zp.seen"]=1}catch(e){}</script><header><div class="w">
+ <div class="top"><img id="lg" alt="ZP Core" src="zp.png"><div style="flex:1 1 240px"><h1 id="tt">Fleet Inspections</h1><p id="cr">Created by Zane Pienaar <svg viewBox="0 0 100 56" aria-hidden="true"><g class="bob"><path d="M4 40V22L11 10H32V38H36V33H44L38 21L40 6H98L88 38H84V42H4Z" fill="#1e1c18"/><path d="M10 22L15 15H24V24H10Z" fill="#ffc416"/><circle cx="61" cy="15.500" r="2.600" fill="#ffc416"/><circle cx="75" cy="15.500" r="2.600" fill="#ffc416"/><path d="M57 22Q68 33 79 22" fill="none" stroke="#ffc416" stroke-width="3" stroke-linecap="round"/></g><g fill="#1e1c18" stroke="#ffc416" stroke-width="2.500"><g class="whl"><circle cx="19" cy="44" r="9"/><path d="M19 39V49M14 44H24"/></g><g class="whl"><circle cx="57" cy="44" r="9"/><path d="M57 39V49M52 44H62"/></g><g class="whl"><circle cx="77" cy="44" r="9"/><path d="M77 39V49M72 44H82"/></g></g></svg></p><p id="sum">Loading the board…</p></div>
  <div class="acts"><button class="go" id="bform">Do a spot check</button></div></div>
  <p id="stale" hidden></p><div id="must"></div><div id="fin" role="status"></div><div id="yard"></div>
- <p class="key" id="key" hidden>Solid black is checked this round, dashed is still to do. The number is open defects, red means the machine must stop. Tap a machine for its full story.</p>
+ <p class="key" id="key" hidden>Filled in is checked this round, dashed is still to do. The number is open defects, red means the machine must stop. Tap a machine for its full story.</p>
 </div></header>
 <style>
 main{padding-block:28px 60px}
@@ -185,10 +185,10 @@ function take(b,at){rev=b.rev;role=b.role;team=b.team;me=b.me;S.machines=[];S.ch
 async function pull(){const k=key,b=await rpc('sc_board',{k,have:rev});if(k!==key)return;const n=Date.now();if(!b.same){LS('board',b);take(b)}LS('at',n);$('#stale').hidden=true}
 function stale(){const t=LS('at');$('#stale').hidden=false;$('#stale').textContent=ready?'No signal. This is the board from '+new Date(t).toLocaleString('en-ZA',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'.':'No signal. It will load when you are back online.'}
 async function tick(){if(!key||busy||document.hidden)return;try{await pull()}catch(e){e.out?leave(MSG.NOT_IN):stale()}}
-let pic0='',png=null;function logo(){const v=typeof S.logo==='string'&&S.logo.startsWith('<svg')&&key?S.logo:'';if(v===pic0)return;pic0=v;png=null;const e=$('#lg');e.hidden=!v;if(!v)return e.removeAttribute('src');e.src='data:image/svg+xml,'+encodeURIComponent(v);const i=new Image;i.onload=()=>{const c=document.createElement('canvas');c.height=360;c.width=Math.round(360*i.width/i.height);c.getContext('2d').drawImage(i,0,0,c.width,c.height);try{png={d:c.toDataURL('image/png'),r:c.width/c.height}}catch{}};i.src=e.src}
+let pic0='',png=null;function logo(){if(pic0)return;pic0=1;png=null;const e=$('#lg');e.hidden=false;e.src='zp.png';const i=new Image;i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=360;c.getContext('2d').drawImage(i,0,0,360,360);try{png={d:c.toDataURL('image/png'),r:1}}catch{}};i.src='zp.png'}
 function page(){const i=!!key,h=pg==='home';document.body.classList.toggle('slim',i&&!h);document.body.classList.toggle('in',i);$('#main').hidden=!i||h;$('#yard').hidden=$('#must').hidden=$('#fin').hidden=!i||!h;$('#by').hidden=i;document.querySelectorAll('#nav [data-nv]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.nv===pg))}
 function goPg(p,keepY){const was=pg;pg=p;page();if(p==='def')list();if(was!==p&&!keepY)scrollTo({top:0})}
-function shell(){$('#bbooks').hidden=!key||!S.books;logo();const inn=!!key;document.title=inn&&team?team:'Spot Check Board';$('#tt').textContent=inn&&team?team:'Spot Check Board';$('#gate').hidden=inn;page();$('.acts').hidden=$('#nav').hidden=!inn;if(!inn){$('#sum').textContent='See what is checked, what is broken and which parts are needed.';$('#key').hidden=true;pg='home';page()}
+function shell(){$('#bbooks').hidden=!key||!S.books;logo();const inn=!!key;document.title=inn&&team?team:'Fleet Inspections';$('#tt').textContent=inn&&team?team:'Fleet Inspections';$('#gate').hidden=inn;page();$('.acts').hidden=$('#nav').hidden=!inn;if(!inn){$('#sum').textContent='See what is checked, what is broken and which parts are needed.';$('#key').hidden=true;pg='home';page()}
  for(const q of['#bform','#mdo','#bpaste','#bround','#fa','#edm'])$(q).hidden=role==='look';$('#adm').hidden=role!=='admin';$('#bload').hidden=role!=='admin'}
 function leave(m){key=null;rev=0;ready=0;for(const k of['key','board','at','drafts'])LS(k,null);S.machines=[];S.checks=[];S.defects=[];document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('#yard').innerHTML='';$('#stale').hidden=true;shell();if(m)toast(m)}
 const TR='<path class="bd" d="M44 8h58l8 6-9 24H52L42 22z"/><path class="bd" d="M6 40V24l7-12h23v28z"/><path class="bd" d="M36 34h62v7H36z"/><circle class="wh" cx="22" cy="46" r="9"/><circle class="wh" cx="66" cy="46" r="9"/><circle class="wh" cx="88" cy="46" r="9"/>';
@@ -257,7 +257,7 @@ $('#bdef').onclick=()=>{const v=view();if(!v.length)return toast('Nothing to cop
 const HT={stop:'Machines that must stop',todo:'Still to check',live:'Open defects',parts:'Parts needed',monitor:'Defects to monitor',fixed:'Fixed defects'};
 const pt=t=>String(t??'').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/[^\x20-\x7e\xa0-\xff]/g,'').replace(/ +/g,' ').trim();
 function makePdf(title,v,plain,P=new Map){const p=new jspdf.jsPDF({unit:'mm',format:'a4'}),W=210,M=14,n=v.reduce((a,x)=>a+x.d.length,0);
- p.setFillColor(255,196,22);p.rect(0,0,W,34,'F');if(png)p.addImage(png.d,'PNG',W-M-25*png.r,4.5,25*png.r,25,undefined,'FAST');p.setTextColor(30,28,24);p.setFont('helvetica','bold');p.setFontSize(20);p.text(pt(title),M,15);p.setFontSize(11);p.text(pt(team),M,22);p.setFont('helvetica','normal');
+ p.setFillColor(14,14,16);p.rect(0,0,W,34,'F');p.setFillColor(208,18,31);p.rect(0,34,W,1.2,'F');if(png)p.addImage(png.d,'PNG',W-M-25*png.r,4.5,25*png.r,25,undefined,'FAST');p.setTextColor(255,255,255);p.setFont('helvetica','bold');p.setFontSize(20);p.text(pt(title),M,15);p.setFontSize(11);p.text(pt(team),M,22);p.setFont('helvetica','normal');
  p.text(`${dm(today())}   ${plain?v.length+(v.length===1?' machine':' machines'):n+(n===1?' defect':' defects')+' on '+v.length+(v.length===1?' machine':' machines')}`,M,28.5);
  const base={margin:{left:M,right:M,top:14,bottom:16},theme:'plain',styles:{font:'helvetica',fontSize:9.5,cellPadding:{top:1.7,bottom:1.7,left:1.5,right:1.5},textColor:[30,28,24],lineColor:[205,200,188],overflow:'linebreak',valign:'top'},headStyles:{fontStyle:'bold',fillColor:[30,28,24],textColor:[255,255,255]}};
  let y=42;
@@ -575,4 +575,20 @@ if('serviceWorker'in navigator&&location.protocol!=='file:'){let had=!!navigator
 gate();addEventListener('hashchange',gate);const old=LS('board');if(key&&old)take(old);else{shell();if(key)$('#sum').textContent='Loading the board…'}if(!C.url)$('#sum').textContent='This app is not connected to a database yet.';
 tick();setInterval(tick,20000);document.addEventListener('visibilitychange',tick);addEventListener('online',tick);
 }
-</script></body></html>
+</script><style id="zp">:root{--zr:#d0121f;--bkh:#0c0c0e;--bkt:#fff;--bg:light-dark(#fff,#111214);--ink:light-dark(#16171a,#f1f2f4);--mute:light-dark(#55585f,#b9bcc3);--line:light-dark(#d8dadf,#33363c);--soft:light-dark(#f2f3f5,#1f2125)}
+button.go{background:linear-gradient(180deg,#e0141f,#a90d17);color:#fff}
+header{--blk:#eef0f3;background:#0c0c0e;color:#f4f4f6;position:relative;isolation:isolate;border-bottom:3px solid var(--zr)}
+header::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(12,12,14,.45) 0,rgba(12,12,14,.8) 160px,#0c0c0e 300px),url(zp-day.webp) center top/100% auto no-repeat}
+header .m i{background:#26282d!important}header .m i.st{background:#b8250d!important}#fin:not(:empty){color:#16171a}#stale{background:#2a2c31}
+.slim header::before{background:none}
+header button{border-color:#d9dbe0;color:#fff}header .go{background:var(--zr);border-color:var(--zr);color:#fff}
+#cr{color:#e6e7ea!important}#cr svg path[fill="#1e1c18"]{fill:#f2f2f4}
+#lg{border-radius:22%;box-shadow:0 0 20px rgba(208,18,31,.5)}
+.hd{background:#0c0c0e;color:#fff;border-bottom:2px solid var(--zr)}.hd button{border-color:#d9dbe0;color:#fff}
+#nav [aria-pressed=true]{background:var(--zr);color:#fff}
+.dep h2{border-bottom-color:var(--zr)}
+#zpo{position:fixed;inset:0;z-index:60;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;color:#fff;background:#0a0a0c;isolation:isolate;overflow:hidden;pointer-events:none;animation:zpl .6s cubic-bezier(.7,0,.25,1) 2.2s both}
+#zpo::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(10,10,12,.35),rgba(10,10,12,.88)),url(zp-day.webp) center/cover;animation:zpz 3s ease-out both}
+#zpo img{width:132px;height:132px;border-radius:22%;box-shadow:0 0 30px rgba(208,18,31,.55)}#zpo h2{font:700 34px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;margin:6px 0 0}#zpo p{margin:0;font-size:14px;color:#c4c7cd;letter-spacing:.03em}
+@keyframes zpl{to{transform:translateY(-100%);visibility:hidden}}@keyframes zpz{from{transform:scale(1.12)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){#zpo{display:none}}</style></body></html>
