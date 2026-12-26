@@ -1,4 +1,4 @@
-const N='spot-30',F=['./','config.js','app.webmanifest','icon-192.png','zp.png','zp-night.webp','zp-day.webp','jspdf.min.js','jspdf-table.min.js',];
+const N='spot-31',F=['./','config.js','app.webmanifest','icon-192.png','zp.png','zp-night.webp','zp-day.webp','jspdf.min.js','jspdf-table.min.js',];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(N).then(c=>c.addAll(F.map(f=>new Request(f,{cache:'reload'})))))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==N&&x.startsWith('spot-')).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||u.pathname.includes('/man/'))return;
