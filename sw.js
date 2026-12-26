@@ -1,4 +1,4 @@
-const N='spot-23',F=['./','config.js','app.webmanifest','icon-192.png','zp.png','zp-night.webp','zp-day.webp','jspdf.min.js','jspdf-table.min.js','help.html','help/join.jpg','help/board.jpg','help/machine.jpg','help/paste.jpg','help/form.jpg','help/list.jpg'];
+const N='spot-24',F=['./','config.js','app.webmanifest','icon-192.png','zp.png','zp-night.webp','zp-day.webp','jspdf.min.js','jspdf-table.min.js','help.html','help/join.jpg','help/board.jpg','help/machine.jpg','help/paste.jpg','help/form.jpg','help/list.jpg'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(N).then(c=>c.addAll(F.map(f=>new Request(f,{cache:'reload'})))))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==N&&x.startsWith('spot-')).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||u.pathname.includes('/man/'))return;
