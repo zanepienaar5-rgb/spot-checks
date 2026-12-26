@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <script>document.documentElement.dataset.th='dark';document.documentElement.style.colorScheme='dark'</script><title>ZP Core Fleet Inspections</title>
 <meta name="description" content="See which machines are checked, what is broken and which parts are needed."><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0b0b0d">
-<meta property="og:title" content="Spot Check Board"><meta property="og:description" content="Open, type your name, and see every machine.">
+<meta property="og:title" content="Fleet Inspections"><meta property="og:description" content="Spot checks, defects and parts.">
 <link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fleet Inspections">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
 <style>
@@ -84,7 +84,7 @@ dialog::backdrop{background:#000a}
 <dialog id="dsh"><div class="hd"><h2>Your PDF is ready</h2><button data-x>Close</button></div><div class="bx"><p id="sht"></p><button class="go" id="shb">Share it now</button></div></dialog>
 <dialog id="dp"><div class="hd"><h2>Paste a spot check</h2><button data-x>Close</button></div><div class="bx">
  <div><label for="raw">Copy the report from the WhatsApp group and paste it here</label><textarea id="raw" rows="6" placeholder="*ADT Spot check report* …"></textarea></div>
- <form id="fp" hidden class="bx" style="padding:0"><div class="two"><div><label for="pm">Machine</label><select id="pm"></select></div><div><label for="pd">Date</label><input id="pd" type="date" required></div><div><label for="ph">Hours</label><input id="ph" inputmode="numeric"></div><div><label for="pb">Inspected by</label><input id="pb"></div></div>
+ <p class="warn" id="nots" role="alert" hidden>This is not a spot check. Shift reports and hours go in Fleet Hours.</p><form id="fp" hidden class="bx" style="padding:0"><div class="two"><div><label for="pm">Machine</label><select id="pm"></select></div><div><label for="pd">Date</label><input id="pd" type="date" required></div><div><label for="ph">Hours</label><input id="ph" inputmode="numeric"></div><div><label for="pb">Inspected by</label><input id="pb"></div></div>
  <div id="pv"></div><button class="go" id="ps">Save to the board</button></form></div></dialog>
 <style>
 #dc .hd span{font-weight:600;font-size:15px;margin-left:auto}
@@ -239,7 +239,7 @@ function parse(t){t=t.replace(/[\u200e\u200f\r]/g,'').replace(/<This message was
 const SW=new Set('to be the a on is and for of in at was with replace replaced resealed reseal sort check leak leaks leaking needs oil lite'.split(' '));
 const words=s=>new Set(s.toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(w=>w&&!SW.has(w)));
 const same=(a,b)=>{const x=words(a),y=words(b);let n=0;x.forEach(w=>y.has(w)&&n++);return n>0&&n/Math.max(1,Math.min(x.size,y.size))>=.6};
-function preview(){const p=parsed=parse($('#raw').value);const has=$('#raw').value.trim().length>20;$('#fp').hidden=!has;if(!has)return;
+const other=t=>{const x=t.replace(/\*/g,'');return!/spot ?check\s*report/i.test(x.slice(0,300))&&/end of shift|start of shift|shift report|availability\s*(&|and)\s*breakdown|breakdown report|closing hours|checklist collection|absentee report|overtime report|incident report|SMR reading/i.test(x)};function preview(){const no=other($('#raw').value);$('#nots').hidden=!no;if(no){parsed=null;$('#fp').hidden=true;return}const p=parsed=parse($('#raw').value);const has=$('#raw').value.trim().length>20;$('#fp').hidden=!has;if(!has)return;
  $('#pm').innerHTML='<option value="">Choose…</option>'+ms().map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');$('#pm').value=p.m?.id||'';$('#pd').value=p.date||today();$('#ph').value=p.hours;$('#pb').value=p.by;pv()}
 function pv(){const id=$('#pm').value,old=dfs(id).filter(live),used=new Set;
  parsed.defects.forEach(d=>{const o=old.find(x=>!used.has(x.id)&&same(x.text,d.text)),z=d.status==='fixed'&&!o&&dfs(id).find(x=>!live(x)&&x.found===$('#pd').value&&same(x.text,d.text));d.dup=o?o.id:z?z.id:'';d.close=d.status==='fixed'&&o?o.id:'';if(o)used.add(o.id)});
